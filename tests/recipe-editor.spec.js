@@ -1,9 +1,5 @@
 import { expect, test } from "@playwright/test";
-import path from "node:path";
-import { fileURLToPath, pathToFileURL } from "node:url";
 
-const projectRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
-const recipesPageUrl = pathToFileURL(path.join(projectRoot, "recipes.html")).href;
 const viewports = [
     { name: "desktop", width: 1280, height: 900 },
     { name: "mobile", width: 390, height: 844 },
@@ -12,8 +8,8 @@ const viewports = [
 for (const viewport of viewports) {
     test(`recipe editor fields do not overlap on ${viewport.name}`, async ({ page }) => {
         await page.setViewportSize({ width: viewport.width, height: viewport.height });
-        await page.route(/^https?:\/\//, (route) => route.abort());
-        await page.goto(recipesPageUrl);
+        await page.route("https://**/*", (route) => route.abort());
+        await page.goto("/recipes.html");
 
         const editor = page.locator("#recipe-editor");
         await expect(editor).toBeHidden();

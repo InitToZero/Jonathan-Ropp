@@ -1,0 +1,371 @@
+import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
+import { SUPABASE_PUBLISHABLE_KEY, SUPABASE_URL } from "./supabase-config.js";
+
+const POST_TABLE = "tbl_adventure_posts";
+const PUBLIC_POST_COLUMNS = "uid_primary_key,txt_title,txt_location,txt_summary,txt_content,dte_start_date,dte_end_date,txt_photo_path,tmz_created_at,tmz_updated_at,bool_active";
+const AUTHOR_POST_COLUMNS = `${PUBLIC_POST_COLUMNS},uid_updated_by`;
+const PHOTO_BUCKET = "adventure-photos";
+const MAX_PHOTO_SIZE = 5 * 1024 * 1024;
+const PHOTO_EXTENSIONS = new Map([
+    ["image/jpeg", "jpg"],
+    ["image/png", "png"],
+    ["image/webp", "webp"],
+]);
+
+const statusMessage = document.querySelector("#adventure-status");
+const formStatus = document.querySelector("#adventure-form-status");
+const signInForm = document.querySelector("#adventure-sign-in");
+const signInEmail = document.querySelector("#adventure-email");
+const sessionActions = document.querySelector("#adventure-session-actions");
+const signOutButton = document.querySelector("#adventure-sign-out");
+const userMessage = document.querySelector("#adventure-user");
+const editor = document.querySelector("#adventure-editor");
+const postForm = document.querySelector("#adventure-form");
+const postList = document.querySelector("#adventure-list");
+const postStory = document.querySelector("#adventure-story");
+const newPostButton = document.querySelector("#new-adventure-button");
+const fields = {
+    id: document.querySelector("#adventure-id"),
+    title: document.querySelector("#adventure-post-title"),
+    location: document.querySelector("#adventure-location"),
+    startDate: document.querySelector("#adventure-start-date"),
+    endDate: document.querySelector("#adventure-end-date"),
+    summary: document.querySelector("#adventure-summary"),
+    content: document.querySelector("#adventure-content"),
+    photo: document.querySelector("#adventure-photo"),
+    published: document.querySelector("#adventure-published"),
+};
+
+const hasConfiguration = SUPABASE_URL.startsWith("https://")
+    && SUPABASE_PUBLISHABLE_KEY !== "YOUR_SUPABASE_PUBLISHABLE_KEY";
+
+if (!hasConfiguration) {
+    statusMessage.textContent = "Configure Supabase in JavaScript/supabase-config.js to connect the adventure log.";
+    signInForm.hidden = true;
+    postList.replaceChildren(makeMessageItem("The adventure log is not connected yet."));
+} else {
+    const supabase = createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY);
+    let posts = [];
+    let selectedPostId = null;
+    let currentUser = null;
+    let isAdventureAuthor = false;
+
+    signInForm.addEventListener("submit", sendSignInLink);
+    signOutButton.addEventListener("click", signOut);
+    postForm.addEventListener("submit", savePost);
+    newPostButton.addEventListener("click", startNewPost);
+
+    initialize();
+
+    async function initialize() {
+        supabase.auth.onAuthStateChange((_event, session) => {
+            currentUser = session?.user ?? null;
+            setTimeout(() => {
+                void refreshPageState();
+            }, 0);
+        });
+
+        const { data, error } = await supabase.auth.getSession();
+        if (error) {
+            statusMessage.textContent = `Could not check sign-in status: ${error.message}`;
+            return;
+        }
+
+        currentUser = data.session?.user ?? null;
+        await refreshPageState();
+    }
+
+    async function refreshPageState() {
+        await updateAccessView();
+        await loadPosts();
+    }
+
+    async function updateAccessView() {
+        const signedIn = currentUser !== null;
+        signInForm.hidden = signedIn;
+        sessionActions.hidden = !signedIn;
+        userMessage.hidden = !signedIn;
+        userMessage.textContent = signedIn ? `Signed in as ${currentUser.email}` : "";
+        isAdventureAuthor = false;
+        editor.hidden = true;
+
+        if (!signedIn) {
+            statusMessage.textContent = "Sign in with the adventure log author's account to add or edit stories.";
+            return;
+        }
+
+        const { data, error } = await supabase.rpc("is_adventure_log_admin");
+        if (error) {
+            statusMessage.textContent = `Could not check author access: ${error.message}`;
+            return;
+        }
+
+        isAdventureAuthor = data === true;
+        editor.hidden = !isAdventureAuthor;
+        statusMessage.textContent = isAdventureAuthor
+            ? "You can add and edit adventure stories."
+            : "This account is not authorized to add or edit adventure stories.";
+    }
+
+    async function sendSignInLink(event) {
+        event.preventDefault();
+        statusMessage.textContent = "Sending sign-in link...";
+
+        const { error } = await supabase.auth.signInWithOtp({
+            email: signInEmail.value.trim(),
+            options: {
+                shouldCreateUser: false,
+                emailRedirectTo: window.location.href.split("#")[0],
+            },
+        });
+
+        statusMessage.textContent = error
+            ? `Could not send sign-in link: ${error.message}`
+            : "If that email belongs to an existing account, a sign-in link is on its way.";
+    }
+
+    async function signOut() {
+        const { error } = await supabase.auth.signOut();
+        if (error) {
+            statusMessage.textContent = `Could not sign out: ${error.message}`;
+            return;
+        }
+        statusMessage.textContent = "You are signed out.";
+    }
+
+    async function loadPosts() {
+        postList.replaceChildren(makeMessageItem("Loading adventures..."));
+        const { data, error } = await supabase
+            .from(POST_TABLE)
+            .select(isAdventureAuthor ? AUTHOR_POST_COLUMNS : PUBLIC_POST_COLUMNS)
+            .order("dte_start_date", { ascending: false, nullsFirst: false })
+            .order("tmz_created_at", { ascending: false });
+
+        if (error) {
+            postList.replaceChildren(makeMessageItem("Adventures could not be loaded."));
+            postStory.replaceChildren(makeParagraph(`Could not load adventures: ${error.message}`, "adventure-empty"));
+            return;
+        }
+
+        posts = data;
+        if (posts.length === 0) {
+            selectedPostId = null;
+            postList.replaceChildren(makeMessageItem("No published adventures yet."));
+            postStory.replaceChildren(makeParagraph("No adventures have been published yet.", "adventure-empty"));
+            return;
+        }
+
+        if (!posts.some((post) => post.uid_primary_key === selectedPostId)) {
+            selectedPostId = posts[0].uid_primary_key;
+        }
+
+        renderPostList();
+        renderSelectedPost();
+    }
+
+    function renderPostList() {
+        postList.replaceChildren();
+        posts.forEach((post) => {
+            const item = document.createElement("li");
+            const button = document.createElement("button");
+            const title = document.createElement("span");
+            const note = document.createElement("span");
+
+            button.type = "button";
+            button.className = "adventure-list-button";
+            button.setAttribute("aria-pressed", String(post.uid_primary_key === selectedPostId));
+            title.textContent = post.txt_title;
+            note.className = "adventure-list-note";
+            note.textContent = post.dte_start_date
+                ? formatDate(post.dte_start_date)
+                : post.txt_location || "Adventure";
+            button.append(title, note);
+            button.addEventListener("click", () => {
+                selectedPostId = post.uid_primary_key;
+                renderPostList();
+                renderSelectedPost();
+                if (isAdventureAuthor) {
+                    fillForm(post);
+                }
+            });
+            item.append(button);
+            postList.append(item);
+        });
+    }
+
+    function renderSelectedPost() {
+        const post = posts.find((item) => item.uid_primary_key === selectedPostId);
+        if (!post) {
+            postStory.replaceChildren(makeParagraph("Select an adventure to read its story.", "adventure-empty"));
+            return;
+        }
+
+        const heading = document.createElement("h2");
+        heading.textContent = post.txt_title;
+
+        const elements = [];
+        if (isAdventureAuthor && !post.bool_active) {
+            const draftLabel = document.createElement("p");
+            draftLabel.className = "adventure-draft-label";
+            draftLabel.textContent = "Draft";
+            elements.push(draftLabel);
+        }
+
+        const metadata = document.createElement("p");
+        metadata.className = "adventure-story-meta";
+        const metadataItems = [formatDateRange(post.dte_start_date, post.dte_end_date), post.txt_location];
+        if (isAdventureAuthor && post.uid_updated_by) {
+            metadataItems.push(`Last updated by user ${post.uid_updated_by}`);
+        }
+        metadata.textContent = metadataItems.filter(Boolean).join(" · ");
+
+        const story = document.createElement("div");
+        story.className = "adventure-story-content";
+        story.textContent = post.txt_content;
+
+        elements.push(heading, metadata);
+        if (post.txt_summary) {
+            elements.push(makeParagraph(post.txt_summary, "adventure-story-summary"));
+        }
+        if (post.txt_photo_path) {
+            const photo = document.createElement("img");
+            photo.className = "adventure-cover";
+            photo.src = supabase.storage.from(PHOTO_BUCKET).getPublicUrl(post.txt_photo_path).data.publicUrl;
+            photo.alt = `Cover photo for ${post.txt_title}`;
+            photo.loading = "lazy";
+            elements.push(photo);
+        }
+        elements.push(story);
+        postStory.replaceChildren(...elements);
+    }
+
+    function fillForm(post) {
+        fields.id.value = post.uid_primary_key;
+        fields.title.value = post.txt_title;
+        fields.location.value = post.txt_location ?? "";
+        fields.startDate.value = post.dte_start_date ?? "";
+        fields.endDate.value = post.dte_end_date ?? "";
+        fields.summary.value = post.txt_summary;
+        fields.content.value = post.txt_content;
+        fields.photo.value = "";
+        fields.published.checked = post.bool_active;
+        document.querySelector("#adventure-editor-title").textContent = "Edit story";
+        formStatus.textContent = "";
+    }
+
+    async function savePost(event) {
+        event.preventDefault();
+        if (!isAdventureAuthor || !currentUser) {
+            formStatus.textContent = "Sign in with the authorized author account before saving.";
+            return;
+        }
+
+        formStatus.textContent = "Saving story...";
+        const postId = fields.id.value;
+        const existingPost = posts.find((post) => post.uid_primary_key === postId);
+        let photoPath = existingPost?.txt_photo_path ?? null;
+
+        try {
+            const selectedPhoto = fields.photo.files[0];
+            if (selectedPhoto) {
+                photoPath = await uploadPhoto(selectedPhoto);
+            }
+
+            const postData = {
+                txt_title: fields.title.value.trim(),
+                txt_location: fields.location.value.trim(),
+                txt_summary: fields.summary.value.trim(),
+                txt_content: fields.content.value.trim(),
+                dte_start_date: fields.startDate.value || null,
+                dte_end_date: fields.endDate.value || null,
+                txt_photo_path: photoPath,
+                bool_active: fields.published.checked,
+            };
+            const query = postId
+                ? supabase.from(POST_TABLE).update(postData).eq("uid_primary_key", postId).select("uid_primary_key").single()
+                : supabase.from(POST_TABLE).insert({
+                    ...postData,
+                    uid_created_by: currentUser.id,
+                }).select("uid_primary_key").single();
+            const { data, error } = await query;
+
+            if (error) {
+                throw error;
+            }
+
+            selectedPostId = data.uid_primary_key;
+            postForm.reset();
+            fields.id.value = "";
+            document.querySelector("#adventure-editor-title").textContent = "Add a story";
+            formStatus.textContent = "Story saved.";
+            await loadPosts();
+        } catch (error) {
+            formStatus.textContent = `Could not save story: ${error.message}`;
+        }
+    }
+
+    async function uploadPhoto(file) {
+        const extension = PHOTO_EXTENSIONS.get(file.type);
+        if (!extension) {
+            throw new Error("Choose a JPG, PNG, or WebP image.");
+        }
+        if (file.size > MAX_PHOTO_SIZE) {
+            throw new Error("The photo must be 5 MB or smaller.");
+        }
+
+        const path = `adventures/${crypto.randomUUID()}.${extension}`;
+        const { error } = await supabase.storage.from(PHOTO_BUCKET).upload(path, file, {
+            contentType: file.type,
+            upsert: false,
+        });
+        if (error) {
+            throw error;
+        }
+        return path;
+    }
+
+    function startNewPost() {
+        postForm.reset();
+        fields.id.value = "";
+        fields.published.checked = true;
+        document.querySelector("#adventure-editor-title").textContent = "Add a story";
+        formStatus.textContent = "";
+        fields.title.focus();
+    }
+}
+
+function formatDate(value) {
+    if (!value) {
+        return "";
+    }
+    const [year, month, day] = value.split("-").map(Number);
+    return new Intl.DateTimeFormat(undefined, {
+        dateStyle: "long",
+        timeZone: "UTC",
+    }).format(new Date(Date.UTC(year, month - 1, day)));
+}
+
+function formatDateRange(startDate, endDate) {
+    const start = formatDate(startDate);
+    const end = formatDate(endDate);
+    if (start && end && start !== end) {
+        return `${start} – ${end}`;
+    }
+    return start || end;
+}
+
+function makeParagraph(text, className) {
+    const paragraph = document.createElement("p");
+    paragraph.textContent = text;
+    if (className) {
+        paragraph.className = className;
+    }
+    return paragraph;
+}
+
+function makeMessageItem(text) {
+    const item = document.createElement("li");
+    item.className = "adventure-list-empty";
+    item.textContent = text;
+    return item;
+}

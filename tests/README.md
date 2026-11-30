@@ -1,7 +1,7 @@
 
-## Run layout tests
+## Run browser tests
 
-From the repository root, the Playwright tests open the recipe page locally, reveal the editor without signing in, and verify that its fields do not overlap on desktop or mobile.
+From the repository root, the Playwright tests start a local HTTP server so browser modules load as they do on the hosted site. They cover recipe form layout, footer layout, and the adventure log's public view, author gating, and post-save flow using a mocked Supabase client.
 
 ```powershell
 Set-Location .\tests

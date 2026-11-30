@@ -1,12 +1,8 @@
 import { expect, test } from "@playwright/test";
-import path from "node:path";
-import { fileURLToPath, pathToFileURL } from "node:url";
 
-const projectRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
-const aboutPageUrl = pathToFileURL(path.join(projectRoot, "about.html")).href;
 const authFunctionUrl = "https://rbqmntokyfswlabjthmz.supabase.co/functions/v1/dev-tools-auth";
 const corsHeaders = {
-    "Access-Control-Allow-Origin": "null",
+    "Access-Control-Allow-Origin": "http://127.0.0.1:4173",
     "Access-Control-Allow-Headers": "apikey, content-type",
     "Access-Control-Allow-Methods": "POST, OPTIONS",
 };
@@ -16,7 +12,7 @@ test("valid password enables dev tools for a limited time in this tab", async ({
         status: 204,
         headers: corsHeaders,
     }));
-    await page.goto(aboutPageUrl);
+    await page.goto("/about.html");
     await page.getByRole("link", { name: "Dev tools" }).click();
     await page.getByLabel("Password").fill("test-password");
     await page.getByRole("button", { name: "Unlock" }).click();
@@ -33,7 +29,7 @@ test("rejected password does not enable dev tools", async ({ page }) => {
         status: 401,
         headers: corsHeaders,
     }));
-    await page.goto(aboutPageUrl);
+    await page.goto("/about.html");
     await page.getByRole("link", { name: "Dev tools" }).click();
     await page.getByLabel("Password").fill("wrong-password");
     await page.getByRole("button", { name: "Unlock" }).click();
@@ -47,7 +43,7 @@ test("expired dev tools access is removed when a page loads", async ({ page }) =
     await page.addInitScript(() => {
         sessionStorage.setItem("siteDevToolsAccessExpiresAt", String(Date.now() - 1));
     });
-    await page.goto(aboutPageUrl);
+    await page.goto("/about.html");
 
     await expect.poll(() => page.evaluate(() => window.devToolsEnabled)).toBe(false);
     expect(await page.evaluate(() => sessionStorage.getItem("siteDevToolsAccessExpiresAt"))).toBeNull();

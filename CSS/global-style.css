@@ -1,4 +1,7 @@
 body {
+    display: flex;
+    min-height: 100vh;
+    flex-direction: column;
     font-family: Arial, sans-serif;
     background-color: #f4f4f4;
     color: #333;
@@ -38,13 +41,6 @@ h1 {
     gap: 24px;
 }
 
-.main-navigation .github-link {
-    grid-column: 3;
-    justify-self: end;
-    color: #687789;
-    font-size: 0.6rem;
-}
-
 .main-navigation a {
     color: #0056b3;
     font-weight: bold;
@@ -56,6 +52,7 @@ h1 {
 }
 
 main {
+    flex: 1;
     max-width: 960px;
     margin: 0 auto;
     padding: 24px 16px;
@@ -70,8 +67,9 @@ main {
 .site-footer-content {
     display: grid;
     max-width: 1180px;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: 32px;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 20px;
+    column-gap: 0px;
     margin: 0 auto;
     padding: 40px 24px;
 }
@@ -101,10 +99,6 @@ main {
 .site-footer a:focus-visible {
     outline: 2px solid currentColor;
     outline-offset: 4px;
-}
-
-.site-footer-dev-tools-link {
-    font-size: 0.8rem;
 }
 
 .site-dev-tools-dialog {
@@ -343,7 +337,7 @@ p {
 @media (max-width: 520px) {
     .site-footer-content {
         grid-template-columns: 1fr;
-        gap: 24px;
+        gap: 16px;
         padding: 32px 20px;
     }
 }

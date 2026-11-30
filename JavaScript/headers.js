@@ -4,15 +4,6 @@ const navigationItems = [
     { label: "About", href: "about.html" }
 ];
 
-const mainNavigation = document.querySelector(".main-navigation");
-if (mainNavigation) {
-    const githubLink = document.createElement("a");
-    githubLink.href = "https://github.com/InitToZero/Jonathan-Ropp";
-    githubLink.textContent = "GitHub for this site";
-    githubLink.className = "github-link";
-    mainNavigation.append(githubLink);
-}
-
 document.querySelectorAll("[data-site-navigation]").forEach((navigation) => {
     navigationItems.forEach(({ label, href }) => {
         const link = document.createElement("a");
@@ -34,14 +25,19 @@ const footerSections = [
     {
         heading: "Projects",
         links: [
-            { label: "Favorite Recipes", href: "recipes.html" }
+            { label: "Favorite Recipes", href: "recipes.html" },
+            { label: "Adventure Log", href: "adventure-log.html" }
         ]
     },
     {
         heading: "Connect",
         links: [
             { label: "LinkedIn", href: "https://www.linkedin.com/in/jonathan-ropp-93332316a" },
-            { label: "GitHub", href: "https://github.com/InitToZero" },
+            { label: "GitHub", href: "https://github.com/InitToZero" }        ]
+    },
+    {
+        heading: "Tools",
+        links: [
             { label: "Dev tools", href: "#dev-tools-dialog", className: "site-footer-dev-tools-link" }
         ]
     }

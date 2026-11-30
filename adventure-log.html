@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Adventure Log | Jonathan Ropp</title>
+    <link rel="stylesheet" href="CSS/global-style.css">
+    <link rel="stylesheet" href="CSS/adventure-log-style.css">
+    <script src="JavaScript/headers.js" defer></script>
+    <script type="module" src="JavaScript/dev-tools.js"></script>
+    <script type="module" src="JavaScript/adventure-log.js"></script>
+</head>
+<body>
+    <header class="site-header">
+        <h1>Jonathan Ropp</h1>
+    </header>
+    <header class="main-navigation">
+        <nav aria-label="Main navigation" data-site-navigation></nav>
+    </header>
+    <main class="main adventure-main">
+        <section class="adventure-heading" aria-labelledby="adventure-title">
+            <p class="eyebrow">Stories from the road</p>
+            <h2 id="adventure-title">Adventure Log</h2>
+            <p>Trips, places, and adventures worth remembering.</p>
+        </section>
+
+        <div class="adventure-layout">
+            <aside class="adventure-sidebar" aria-labelledby="adventure-list-title">
+                <h2 id="adventure-list-title">All adventures</h2>
+                <nav aria-label="Adventure posts">
+                    <ul class="adventure-list" id="adventure-list">
+                        <li class="adventure-list-empty">Loading adventures...</li>
+                    </ul>
+                </nav>
+            </aside>
+
+            <article class="adventure-story" id="adventure-story" aria-live="polite">
+                <p class="adventure-empty">Published stories will appear here.</p>
+            </article>
+        </div>
+
+        <section class="adventure-access" aria-labelledby="adventure-access-title">
+            <div class="adventure-access-copy">
+                <h2 id="adventure-access-title">Author access</h2>
+                <p id="adventure-status" role="status" aria-live="polite">Connecting to the adventure log...</p>
+                <p id="adventure-user" class="adventure-user" hidden></p>
+            </div>
+            <form id="adventure-sign-in" class="adventure-sign-in">
+                <label for="adventure-email">Author email</label>
+                <div class="adventure-sign-in-controls">
+                    <input id="adventure-email" name="email" type="email" autocomplete="email" required>
+                    <button type="submit">Email me a sign-in link</button>
+                </div>
+            </form>
+            <div id="adventure-session-actions" class="adventure-session-actions" hidden>
+                <button id="adventure-sign-out" class="button-secondary" type="button">Sign out</button>
+            </div>
+        </section>
+
+        <section id="adventure-editor" class="adventure-editor" aria-labelledby="adventure-editor-title" hidden>
+            <div class="adventure-editor-heading">
+                <div>
+                    <p class="eyebrow">Author tools</p>
+                    <h2 id="adventure-editor-title">Add a story</h2>
+                </div>
+                <button id="new-adventure-button" class="button-secondary" type="button">New story</button>
+            </div>
+            <form id="adventure-form">
+                <input id="adventure-id" name="id" type="hidden">
+                <div class="adventure-form-grid">
+                    <label>
+                        Title
+                        <input id="adventure-post-title" name="title" type="text" maxlength="160" required>
+                    </label>
+                    <label>
+                        Location
+                        <input id="adventure-location" name="location" type="text" maxlength="160">
+                    </label>
+                    <label>
+                        Start date
+                        <input id="adventure-start-date" name="startDate" type="date">
+                    </label>
+                    <label>
+                        End date
+                        <input id="adventure-end-date" name="endDate" type="date">
+                    </label>
+                    <label class="adventure-form-wide">
+                        Short introduction
+                        <textarea id="adventure-summary" name="summary" rows="3" maxlength="500" required></textarea>
+                    </label>
+                    <label class="adventure-form-wide">
+                        Story
+                        <textarea id="adventure-content" name="content" rows="12" maxlength="50000" required></textarea>
+                    </label>
+                    <label class="adventure-form-wide">
+                        Cover photo <span class="adventure-form-hint">Optional; JPG, PNG, or WebP up to 5 MB</span>
+                        <input id="adventure-photo" name="photo" type="file" accept="image/jpeg,image/png,image/webp">
+                    </label>
+                    <label class="adventure-publish">
+                        <input id="adventure-published" name="published" type="checkbox" checked>
+                        Publish this story
+                    </label>
+                </div>
+                <div class="adventure-form-actions">
+                    <button type="submit">Save story</button>
+                    <p id="adventure-form-status" role="status" aria-live="polite"></p>
+                </div>
+            </form>
+        </section>
+    </main>
+</body>
+</html>
