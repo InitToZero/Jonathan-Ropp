@@ -1,8 +1,17 @@
 const navigationItems = [
-    { label: "Professional", href: "professional.html" },
+    { label: "About", href: "about.html" },
     { label: "Personal Projects", href: "personal-projects.html" },
-    { label: "About", href: "about.html" }
+    { label: "Professional", href: "professional.html" }
 ];
+
+document.querySelectorAll("[data-site-header]").forEach((header) => {
+    const heading = document.createElement("h1");
+    const link = document.createElement("a");
+    link.href = "about.html";
+    link.textContent = "Jonathan Ropp";
+    heading.append(link);
+    header.replaceChildren(heading);
+});
 
 document.querySelectorAll("[data-site-navigation]").forEach((navigation) => {
     navigationItems.forEach(({ label, href }) => {
@@ -17,9 +26,9 @@ const footerSections = [
     {
         heading: "Explore",
         links: [
-            { label: "Professional", href: "professional.html" },
+            { label: "About", href: "about.html" },
             { label: "Personal Projects", href: "personal-projects.html" },
-            { label: "About", href: "about.html" }
+            { label: "Professional", href: "professional.html" }
         ]
     },
     {
@@ -33,12 +42,7 @@ const footerSections = [
         heading: "Connect",
         links: [
             { label: "LinkedIn", href: "https://www.linkedin.com/in/jonathan-ropp-93332316a" },
-            { label: "GitHub", href: "https://github.com/InitToZero" }        ]
-    },
-    {
-        heading: "Tools",
-        links: [
-            { label: "Dev tools", href: "#dev-tools-dialog", className: "site-footer-dev-tools-link" }
+            { label: "GitHub", href: "https://github.com/InitToZero" }
         ]
     }
 ];

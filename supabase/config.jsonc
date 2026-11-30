@@ -465,12 +465,6 @@
     // },
   },
 
-  "functions": {
-    "dev-tools-auth": {
-      "verify_jwt": false
-    }
-  },
-
   "analytics": {
     "enabled": true,
     "port": 54327,
