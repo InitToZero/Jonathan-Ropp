@@ -4,6 +4,15 @@ const navigationItems = [
     { label: "Professional", href: "professional.html" }
 ];
 
+function makeSignInLink(className = "") {
+    const link = document.createElement("a");
+    link.href = "#sign-in";
+    link.textContent = "Sign in";
+    link.className = className;
+    link.dataset.siteSignInOpen = "";
+    return link;
+}
+
 document.querySelectorAll("[data-site-header]").forEach((header) => {
     const heading = document.createElement("h1");
     const link = document.createElement("a");
@@ -22,6 +31,10 @@ document.querySelectorAll("[data-site-navigation]").forEach((navigation) => {
     });
 });
 
+document.querySelectorAll(".main-navigation").forEach((navigationHeader) => {
+    navigationHeader.append(makeSignInLink("site-sign-in-link"));
+});
+
 const footerSections = [
     {
         heading: "Explore",
@@ -36,6 +49,12 @@ const footerSections = [
         links: [
             { label: "Favorite Recipes", href: "recipes.html" },
             { label: "Adventure Log", href: "adventure-log.html" }
+        ]
+    },
+    {
+        heading: "Account",
+        links: [
+            { label: "Sign in", href: "#sign-in", className: "site-sign-in-link" }
         ]
     },
     {
@@ -63,10 +82,12 @@ footerSections.forEach(({ heading, links }, index) => {
 
     links.forEach(({ label, href, className }) => {
         const item = document.createElement("li");
-        const link = document.createElement("a");
+        const link = href === "#sign-in"
+            ? makeSignInLink(className)
+            : document.createElement("a");
         link.href = href;
         link.textContent = label;
-        if (className) {
+        if (className && href !== "#sign-in") {
             link.className = className;
         }
         item.appendChild(link);
@@ -79,3 +100,92 @@ footerSections.forEach(({ heading, links }, index) => {
 
 siteFooter.appendChild(footerContent);
 document.body.appendChild(siteFooter);
+
+const signInDialog = document.createElement("dialog");
+signInDialog.className = "site-sign-in-dialog";
+signInDialog.setAttribute("aria-labelledby", "site-sign-in-title");
+signInDialog.setAttribute("aria-describedby", "site-sign-in-description");
+
+const dialogHeader = document.createElement("div");
+dialogHeader.className = "site-sign-in-dialog-header";
+const dialogTitle = document.createElement("h2");
+dialogTitle.id = "site-sign-in-title";
+dialogTitle.textContent = "Sign in";
+const closeButton = document.createElement("button");
+closeButton.type = "button";
+closeButton.className = "site-sign-in-close";
+closeButton.setAttribute("aria-label", "Close sign-in dialog");
+closeButton.textContent = "×";
+closeButton.addEventListener("click", () => signInDialog.close());
+dialogHeader.append(dialogTitle, closeButton);
+
+const dialogDescription = document.createElement("p");
+dialogDescription.id = "site-sign-in-description";
+dialogDescription.textContent = "Signing in will grant access to add/edit entries for certain forms. At this time, only users that Jonathan authorize can sign in. After talking to Jonathan, you can enter your email address to get a temporary sign-in link sent to you.";
+
+const signInForm = document.createElement("form");
+signInForm.className = "site-sign-in-form";
+const emailLabel = document.createElement("label");
+emailLabel.htmlFor = "site-sign-in-email";
+emailLabel.textContent = "Authorized Email Address";
+const emailInput = document.createElement("input");
+emailInput.id = "site-sign-in-email";
+emailInput.name = "email";
+emailInput.type = "email";
+emailInput.autocomplete = "email";
+emailInput.required = true;
+const submitButton = document.createElement("button");
+submitButton.type = "submit";
+submitButton.textContent = "Email me a sign-in link";
+const signInStatus = document.createElement("p");
+signInStatus.className = "site-sign-in-status";
+signInStatus.setAttribute("role", "status");
+signInStatus.setAttribute("aria-live", "polite");
+signInForm.append(emailLabel, emailInput, submitButton, signInStatus);
+signInDialog.append(dialogHeader, dialogDescription, signInForm);
+document.body.appendChild(signInDialog);
+
+document.querySelectorAll("[data-site-sign-in-open]").forEach((link) => {
+    link.addEventListener("click", (event) => {
+        event.preventDefault();
+        signInDialog.showModal();
+        emailInput.focus();
+    });
+});
+
+signInForm.addEventListener("submit", async (event) => {
+    event.preventDefault();
+    submitButton.disabled = true;
+    signInStatus.textContent = "Sending sign-in link...";
+
+    try {
+        const { getSupabaseClient } = await import("./supabase-client.js");
+        const supabase = getSupabaseClient();
+        if (!supabase) {
+            signInStatus.textContent = "Sign-in is unavailable, database not connected.";
+            return;
+        }
+
+        const { error } = await supabase.auth.signInWithOtp({
+            email: emailInput.value.trim(),
+            options: {
+                shouldCreateUser: false,
+                emailRedirectTo: window.location.href.split("#")[0],
+            },
+        });
+
+        signInStatus.textContent = error
+            ? `Could not send sign-in link: ${error.message}`
+            : "If that email belongs to an authorized account, a sign-in link is on its way.";
+    } catch (error) {
+        signInStatus.textContent = `Could not send sign-in link: ${error.message}`;
+    } finally {
+        submitButton.disabled = false;
+    }
+});
+
+void import("./supabase-client.js")
+    .then(({ getSupabaseClient }) => getSupabaseClient())
+    .catch((error) => {
+        console.error("Could not initialize Supabase sign-in monitoring.", error);
+    });

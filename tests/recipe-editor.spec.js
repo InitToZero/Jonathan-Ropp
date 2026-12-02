@@ -13,7 +13,8 @@ for (const viewport of viewports) {
 
         const editor = page.locator("#recipe-editor");
         await expect(editor).toBeHidden();
-        await expect(page.locator("#sign-in-form")).toBeVisible();
+        await expect(page.locator("#recipe-edit-prompt")).toBeVisible();
+        await expect(page.locator("#recipe-edit-button")).toBeHidden();
         await editor.evaluate((element) => {
             element.hidden = false;
         });

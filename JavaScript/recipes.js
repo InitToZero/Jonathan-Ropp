@@ -1,5 +1,5 @@
-import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { SUPABASE_PUBLISHABLE_KEY, SUPABASE_URL } from "./supabase-config.js";
+import { getSupabaseClient } from "./supabase-client.js";
 
 const RECIPE_TABLE = "tbl_recipes";
 const RECIPE_COLUMNS = "uid_primary_key,txt_title,txt_description,txt_chef,jsb_ingredients,jsb_directions,jsb_notes,txt_photo_path,uid_created_by,tmz_created_at,uid_updated_by,tmz_updated_at,bool_active";
@@ -9,10 +9,10 @@ const ALLOWED_PHOTO_TYPES = new Set(["image/jpeg", "image/png", "image/webp"]);
 
 const statusMessage = document.querySelector("#recipe-status");
 const formStatus = document.querySelector("#form-status");
-const signInForm = document.querySelector("#sign-in-form");
-const signInEmail = document.querySelector("#sign-in-email");
 const sessionActions = document.querySelector("#session-actions");
 const signOutButton = document.querySelector("#sign-out-button");
+const editButton = document.querySelector("#recipe-edit-button");
+const editPrompt = document.querySelector("#recipe-edit-prompt");
 const recipeUser = document.querySelector("#recipe-user");
 const recipeEditor = document.querySelector("#recipe-editor");
 const recipeForm = document.querySelector("#recipe-form");
@@ -35,16 +35,18 @@ const hasConfiguration = SUPABASE_URL.startsWith("https://")
 
 if (!hasConfiguration) {
     statusMessage.textContent = "Add your Supabase project URL and publishable key in JavaScript/supabase-config.js to connect recipes.";
-    signInForm.hidden = true;
+    editPrompt.hidden = true;
+    sessionActions.hidden = true;
     recipeList.replaceChildren(makeMessageItem("Recipe list is not connected yet."));
 } else {
-    const supabase = createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY);
+    const supabase = getSupabaseClient();
     let recipes = [];
     let selectedRecipeId = null;
     let currentUser = null;
+    let isEditorOpen = false;
 
-    signInForm.addEventListener("submit", sendSignInLink);
     signOutButton.addEventListener("click", signOut);
+    editButton.addEventListener("click", toggleEditor);
     recipeForm.addEventListener("submit", saveRecipe);
     newRecipeButton.addEventListener("click", startNewRecipe);
 
@@ -74,31 +76,19 @@ if (!hasConfiguration) {
 
     function updateSessionView() {
         const signedIn = currentUser !== null;
-        signInForm.hidden = signedIn;
         sessionActions.hidden = !signedIn;
-        recipeEditor.hidden = !signedIn;
+        editPrompt.hidden = signedIn;
+        if (!signedIn) {
+            isEditorOpen = false;
+        }
+        recipeEditor.hidden = !signedIn || !isEditorOpen;
+        editButton.textContent = isEditorOpen ? "Close editor" : "Edit";
+        editButton.setAttribute("aria-expanded", String(isEditorOpen));
         recipeUser.hidden = !signedIn;
         recipeUser.textContent = signedIn ? `Signed in as ${currentUser.email}` : "";
         statusMessage.textContent = signedIn
             ? "You can add or edit recipes while signed in."
-            : "To add/edit, enter an authorized email to receive a one-time sign-in link.";
-    }
-
-    async function sendSignInLink(event) {
-        event.preventDefault();
-        statusMessage.textContent = "Sending sign-in link...";
-
-        const { error } = await supabase.auth.signInWithOtp({
-            email: signInEmail.value.trim(),
-            options: {
-                shouldCreateUser: false,
-                emailRedirectTo: window.location.href.split("#")[0],
-            },
-        });
-
-        statusMessage.textContent = error
-            ? `Could not send sign-in link: ${error.message}`
-            : "If that email belongs to an authorized account, a sign-in link is on its way.";
+            : "Recipes are available to everyone.";
     }
 
     async function signOut() {
@@ -303,6 +293,16 @@ if (!hasConfiguration) {
         formStatus.textContent = "";
         document.querySelector("#editor-title").textContent = "Add a recipe";
         formFields.title.focus();
+    }
+
+    function toggleEditor() {
+        isEditorOpen = !isEditorOpen;
+        recipeEditor.hidden = !isEditorOpen;
+        editButton.textContent = isEditorOpen ? "Close editor" : "Edit";
+        editButton.setAttribute("aria-expanded", String(isEditorOpen));
+        if (isEditorOpen) {
+            recipeEditor.scrollIntoView({ behavior: "smooth", block: "start" });
+        }
     }
 
     function fillForm(recipe) {

@@ -1,5 +1,5 @@
-import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { SUPABASE_PUBLISHABLE_KEY, SUPABASE_URL } from "./supabase-config.js";
+import { getSupabaseClient } from "./supabase-client.js";
 
 const POST_TABLE = "tbl_adventure_posts";
 const PUBLIC_POST_COLUMNS = "uid_primary_key,txt_title,txt_location,txt_summary,txt_content,dte_start_date,dte_end_date,txt_photo_path,tmz_created_at,tmz_updated_at,bool_active";
@@ -14,10 +14,10 @@ const PHOTO_EXTENSIONS = new Map([
 
 const statusMessage = document.querySelector("#adventure-status");
 const formStatus = document.querySelector("#adventure-form-status");
-const signInForm = document.querySelector("#adventure-sign-in");
-const signInEmail = document.querySelector("#adventure-email");
 const sessionActions = document.querySelector("#adventure-session-actions");
 const signOutButton = document.querySelector("#adventure-sign-out");
+const editButton = document.querySelector("#adventure-edit-button");
+const editPrompt = document.querySelector("#adventure-edit-prompt");
 const userMessage = document.querySelector("#adventure-user");
 const editor = document.querySelector("#adventure-editor");
 const postForm = document.querySelector("#adventure-form");
@@ -41,17 +41,19 @@ const hasConfiguration = SUPABASE_URL.startsWith("https://")
 
 if (!hasConfiguration) {
     statusMessage.textContent = "Configure Supabase in JavaScript/supabase-config.js to connect the adventure log.";
-    signInForm.hidden = true;
+    editPrompt.hidden = true;
+    sessionActions.hidden = true;
     postList.replaceChildren(makeMessageItem("The adventure log is not connected yet."));
 } else {
-    const supabase = createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY);
+    const supabase = getSupabaseClient();
     let posts = [];
     let selectedPostId = null;
     let currentUser = null;
     let isAdventureAuthor = false;
+    let isEditorOpen = false;
 
-    signInForm.addEventListener("submit", sendSignInLink);
     signOutButton.addEventListener("click", signOut);
+    editButton.addEventListener("click", toggleEditor);
     postForm.addEventListener("submit", savePost);
     newPostButton.addEventListener("click", startNewPost);
 
@@ -82,46 +84,40 @@ if (!hasConfiguration) {
 
     async function updateAccessView() {
         const signedIn = currentUser !== null;
-        signInForm.hidden = signedIn;
         sessionActions.hidden = !signedIn;
+        editPrompt.hidden = signedIn;
         userMessage.hidden = !signedIn;
         userMessage.textContent = signedIn ? `Signed in as ${currentUser.email}` : "";
         isAdventureAuthor = false;
+        editButton.hidden = true;
         editor.hidden = true;
 
         if (!signedIn) {
-            statusMessage.textContent = "Sign in with the adventure log author's account to add or edit stories.";
+            isEditorOpen = false;
+            editButton.textContent = "Edit";
+            editButton.setAttribute("aria-expanded", "false");
+            statusMessage.textContent = "Adventures are available to everyone.";
             return;
         }
 
         const { data, error } = await supabase.rpc("is_adventure_log_admin");
         if (error) {
+            isEditorOpen = false;
             statusMessage.textContent = `Could not check author access: ${error.message}`;
             return;
         }
 
         isAdventureAuthor = data === true;
-        editor.hidden = !isAdventureAuthor;
+        if (!isAdventureAuthor) {
+            isEditorOpen = false;
+        }
+        editButton.hidden = !isAdventureAuthor;
+        editButton.textContent = isEditorOpen ? "Close editor" : "Edit";
+        editButton.setAttribute("aria-expanded", String(isEditorOpen));
+        editor.hidden = !isAdventureAuthor || !isEditorOpen;
         statusMessage.textContent = isAdventureAuthor
             ? "You can add and edit adventure stories."
             : "This account is not authorized to add or edit adventure stories.";
-    }
-
-    async function sendSignInLink(event) {
-        event.preventDefault();
-        statusMessage.textContent = "Sending sign-in link...";
-
-        const { error } = await supabase.auth.signInWithOtp({
-            email: signInEmail.value.trim(),
-            options: {
-                shouldCreateUser: false,
-                emailRedirectTo: window.location.href.split("#")[0],
-            },
-        });
-
-        statusMessage.textContent = error
-            ? `Could not send sign-in link: ${error.message}`
-            : "If that email belongs to an existing account, a sign-in link is on its way.";
     }
 
     async function signOut() {
@@ -143,7 +139,7 @@ if (!hasConfiguration) {
 
         if (error) {
             postList.replaceChildren(makeMessageItem("Adventures could not be loaded."));
-            postStory.replaceChildren(makeParagraph(`Could not load adventures: ${error.message}`, "adventure-empty"));
+            postStory.replaceChildren(makeParagraph(`Unable to connect to adventure database.`, "adventure-empty"));
             return;
         }
 
@@ -331,6 +327,20 @@ if (!hasConfiguration) {
         document.querySelector("#adventure-editor-title").textContent = "Add a story";
         formStatus.textContent = "";
         fields.title.focus();
+    }
+
+    function toggleEditor() {
+        if (!currentUser || !isAdventureAuthor) {
+            return;
+        }
+
+        isEditorOpen = !isEditorOpen;
+        editor.hidden = !isEditorOpen;
+        editButton.textContent = isEditorOpen ? "Close editor" : "Edit";
+        editButton.setAttribute("aria-expanded", String(isEditorOpen));
+        if (isEditorOpen) {
+            editor.scrollIntoView({ behavior: "smooth", block: "start" });
+        }
     }
 }
 

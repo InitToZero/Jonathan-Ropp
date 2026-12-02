@@ -6,7 +6,7 @@
     <title>Family Recipes | Jonathan Ropp</title>
     <link rel="stylesheet" href="CSS/global-style.css">
     <link rel="stylesheet" href="CSS/recipes-style.css">
-    <script src="JavaScript/headers.js" defer></script>
+    <script type="module" src="JavaScript/headers.js"></script>
     <script type="module" src="JavaScript/recipes.js"></script>
 </head>
 <body>
@@ -16,9 +16,20 @@
     </header>
     <main class="main recipes-main">
         <section class="recipes-heading" aria-labelledby="recipes-title">
-            <p class="eyebrow">From my table to yours</p>
-            <h2 id="recipes-title">Jonathan's Recipes</h2>
-            <p>A collection of Jonathan's favorite recipes worth sharing. If you'd like to add a recipe, tell Jonathan your email to get added to the list of invited users.</p>
+            <div class="recipes-heading-layout">
+                <div class="recipes-heading-copy">
+                    <p class="eyebrow">From my table to yours</p>
+                    <h2 id="recipes-title">Jonathan's Recipes</h2>
+                    <p>A collection of Jonathan's favorite recipes worth sharing.</p>
+                    <p id="recipe-edit-prompt">To add or edit recipes, <a href="#sign-in" data-site-sign-in-open>sign in</a> with an authorized account.</p>
+                    <p id="recipe-status" class="visually-hidden" role="status" aria-live="polite">Connecting to the recipe collection...</p>
+                    <p class="recipe-user" id="recipe-user" hidden></p>
+                </div>
+                <div class="recipe-session-actions" id="session-actions" hidden>
+                    <button id="recipe-edit-button" type="button" aria-controls="recipe-editor" aria-expanded="false">Edit</button>
+                    <button class="button-secondary" id="sign-out-button" type="button">Sign out</button>
+                </div>
+            </div>
         </section>
 
         <div class="recipe-layout">
@@ -35,24 +46,6 @@
                 <p class="recipe-empty">Recipes will appear here.</p>
             </article>
         </div>
-
-        <section class="recipe-access" aria-labelledby="access-title">
-            <div class="recipe-access-copy">
-                <h2 id="access-title">Recipe Edit Access</h2>
-                <p id="recipe-status" role="status" aria-live="polite">Connecting to the recipe collection...</p>
-                <p class="recipe-user" id="recipe-user" hidden></p>
-            </div>
-            <form class="recipe-sign-in" id="sign-in-form">
-                <label for="sign-in-email">Invited user email</label>
-                <div class="recipe-sign-in-controls">
-                    <input id="sign-in-email" name="email" type="email" autocomplete="email" required>
-                    <button type="submit">Email me a sign-in link</button>
-                </div>
-            </form>
-            <div class="recipe-session-actions" id="session-actions" hidden>
-                <button class="button-secondary" id="sign-out-button" type="button">Sign out</button>
-            </div>
-        </section>
 
         <section class="recipe-editor" id="recipe-editor" aria-labelledby="editor-title" hidden>
             <div class="recipe-editor-heading">

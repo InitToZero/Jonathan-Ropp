@@ -110,7 +110,8 @@ test("the published-post view renders for visitors without the author editor", a
 
     await expect(page.getByRole("heading", { name: "A Weekend in Yosemite" })).toBeVisible();
     await expect(page.getByText("We hiked early and watched the sunset.")).toBeVisible();
-    await expect(page.getByLabel("Author email")).toBeVisible();
+    await expect(page.locator("#adventure-edit-prompt")).toBeVisible();
+    await expect(page.locator("#adventure-edit-button")).toBeHidden();
     await expect(page.locator("#adventure-editor")).toBeHidden();
 });
 
@@ -121,6 +122,9 @@ test("the allowlisted author sees the editor after signing in", async ({ page })
     });
 
     await expect(page.getByText("Signed in as author@example.com")).toBeVisible();
+    await expect(page.locator("#adventure-edit-button")).toBeVisible();
+    await expect(page.locator("#adventure-editor")).toBeHidden();
+    await page.getByRole("button", { name: "Edit" }).click();
     await expect(page.locator("#adventure-editor")).toBeVisible();
     await page.getByRole("button", { name: /A Weekend in Yosemite/ }).click();
     await expect(page.locator("#adventure-post-title")).toHaveValue("A Weekend in Yosemite");
@@ -132,6 +136,7 @@ test("a signed-in non-author cannot see the editor", async ({ page }) => {
     });
 
     await expect(page.getByText("This account is not authorized to add or edit adventure stories.")).toBeVisible();
+    await expect(page.locator("#adventure-edit-button")).toBeHidden();
     await expect(page.locator("#adventure-editor")).toBeHidden();
 });
 
@@ -141,6 +146,7 @@ test("the allowlisted author can save and publish a new story", async ({ page })
         isAuthor: true,
     });
 
+    await page.getByRole("button", { name: "Edit" }).click();
     await page.getByRole("button", { name: "New story" }).click();
     await page.getByLabel("Title").fill("A New Adventure");
     await page.getByLabel("Short introduction").fill("A weekend exploring the coast.");
