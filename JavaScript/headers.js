@@ -4,6 +4,21 @@ const navigationItems = [
     { label: "Professional", href: "professional.html" }
 ];
 
+const siteThemes = [
+    { id: "default", label: "Default" },
+    { id: "forest", label: "Forest" },
+    { id: "ocean", label: "Ocean" },
+    { id: "christmas", label: "Christmas" }
+];
+const themeStorageKey = "site-theme";
+const storedTheme = localStorage.getItem(themeStorageKey);
+const migratedTheme = storedTheme === "test" ? "forest" : storedTheme;
+const activeTheme = siteThemes.some(({ id }) => id === migratedTheme) ? migratedTheme : "default";
+if (storedTheme === "test") {
+    localStorage.setItem(themeStorageKey, activeTheme);
+}
+document.body.dataset.theme = activeTheme;
+
 function makeSignInLink(className = "") {
     const link = document.createElement("a");
     link.href = "#sign-in";
@@ -19,7 +34,29 @@ document.querySelectorAll("[data-site-header]").forEach((header) => {
     link.href = "about.html";
     link.textContent = "Jonathan Ropp";
     heading.append(link);
-    header.replaceChildren(heading);
+
+    const themePicker = document.createElement("div");
+    themePicker.className = "site-theme-picker";
+    const themeLabel = document.createElement("label");
+    themeLabel.htmlFor = "site-theme-select";
+    themeLabel.textContent = "Theme";
+    const themeSelect = document.createElement("select");
+    themeSelect.id = "site-theme-select";
+
+    siteThemes.forEach(({ id, label }) => {
+        const option = document.createElement("option");
+        option.value = id;
+        option.textContent = label;
+        themeSelect.appendChild(option);
+    });
+
+    themeSelect.value = activeTheme;
+    themeSelect.addEventListener("change", () => {
+        document.body.dataset.theme = themeSelect.value;
+        localStorage.setItem(themeStorageKey, themeSelect.value);
+    });
+    themePicker.append(themeLabel, themeSelect);
+    header.replaceChildren(heading, themePicker);
 });
 
 document.querySelectorAll("[data-site-navigation]").forEach((navigation) => {
@@ -175,10 +212,10 @@ signInForm.addEventListener("submit", async (event) => {
         });
 
         signInStatus.textContent = error
-            ? `Could not send sign-in link: ${error.message}`
-            : "If that email belongs to an authorized account, a sign-in link is on its way.";
+            ? `Unable to send sign-in link to un-authorized email.`
+            : "If email is authorized, a sign-in link is on its way.";
     } catch (error) {
-        signInStatus.textContent = `Could not send sign-in link: ${error.message}`;
+        signInStatus.textContent = `Error sending sign-in link: ${error.message}`;
     } finally {
         submitButton.disabled = false;
     }
@@ -187,5 +224,5 @@ signInForm.addEventListener("submit", async (event) => {
 void import("./supabase-client.js")
     .then(({ getSupabaseClient }) => getSupabaseClient())
     .catch((error) => {
-        console.error("Could not initialize Supabase sign-in monitoring.", error);
+        console.error("Could not initialize database sign-in monitoring.", error);
     });

@@ -3,7 +3,7 @@
     align-items: center;
     gap: 8px;
     margin-top: 24px;
-    color: #0056b3;
+    color: var(--link-color);
     font-weight: 700;
     text-decoration-thickness: 1px;
     text-underline-offset: 4px;
@@ -27,7 +27,7 @@
     bottom: 28px;
     left: 15px;
     width: 2px;
-    background-color: #c9d9eb;
+    background-color: var(--timeline-line);
 }
 
 .career-milestone {
@@ -43,8 +43,8 @@
     width: 18px;
     height: 18px;
     margin: 24px 0 0 3.5px;
-    background-color: #0056b3;
-    border: 4px solid #f4f4f4;
+    background-color: var(--link-color);
+    border: 4px solid var(--page-background);
     border-radius: 50%;
     box-sizing: content-box;
 }
@@ -55,10 +55,10 @@
     align-items: center;
     gap: 24px;
     padding: 24px 28px;
-    background-color: #fff;
-    border: 1px solid #e2e9f1;
+    background-color: var(--surface-background);
+    border: 1px solid var(--surface-border);
     border-radius: 10px;
-    box-shadow: 0 4px 16px rgb(24 54 89 / 5%);
+    box-shadow: var(--card-shadow);
 }
 
 .milestone-photo {
@@ -77,7 +77,7 @@
 
 .milestone-photo figcaption {
     margin-top: 6px;
-    color: #687789;
+    color: var(--subtle-color);
     font-size: 0.75rem;
     text-align: right;
 }
@@ -85,14 +85,14 @@
 .milestone-year {
     display: block;
     margin-bottom: 10px;
-    color: #173b63;
+    color: var(--heading-color);
     font-size: 1rem;
     font-weight: 700;
 }
 
 .milestone-label {
     margin: 0 0 8px;
-    color: #0056b3;
+    color: var(--link-color);
     font-size: 0.78rem;
     font-weight: 700;
     letter-spacing: 0.08em;
@@ -101,14 +101,14 @@
 
 .milestone-card h3 {
     margin: 0 0 8px;
-    color: #173b63;
+    color: var(--heading-color);
     font-size: 1.25rem;
 }
 
 .milestone-card > p:last-child {
     max-width: 66ch;
     margin: 0;
-    color: #536273;
+    color: var(--muted-color);
 }
 
 @media (max-width: 700px) {

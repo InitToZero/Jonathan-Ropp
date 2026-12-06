@@ -7,10 +7,10 @@
     align-items: center;
     margin-bottom: 32px;
     padding: 26px 30px;
-    background-color: #fff;
-    border: 1px solid #e2e9f1;
+    background-color: var(--surface-background);
+    border: 1px solid var(--surface-border);
     border-radius: 12px;
-    box-shadow: 0 4px 16px rgb(24 54 89 / 5%);
+    box-shadow: var(--card-shadow);
 }
 
 .recipes-heading-layout {
@@ -27,23 +27,23 @@
 
 .recipes-heading h2 {
     margin: 0 0 10px;
-    color: #173b63;
+    color: var(--heading-color);
     font-size: clamp(2rem, 4.5vw, 3rem);
     line-height: 1.1;
 }
 
 .recipes-heading-copy > p:not(.eyebrow):not(.visually-hidden) {
     margin: 0;
-    color: #536273;
+    color: var(--muted-color);
 }
 
 .recipe-editor {
     margin-bottom: 28px;
     padding: 22px 24px;
-    background-color: #fff;
-    border: 1px solid #e2e9f1;
+    background-color: var(--surface-background);
+    border: 1px solid var(--surface-border);
     border-radius: 12px;
-    box-shadow: 0 4px 16px rgb(24 54 89 / 5%);
+    box-shadow: var(--card-shadow);
 }
 
 .recipe-editor {
@@ -52,7 +52,7 @@
 
 .recipe-editor h2 {
     margin: 0 0 8px;
-    color: #173b63;
+    color: var(--heading-color);
     font-size: 1.2rem;
 }
 
@@ -64,7 +64,7 @@
 .recipe-form-grid label {
     display: grid;
     gap: 8px;
-    color: #173b63;
+    color: var(--heading-color);
     font-weight: 700;
 }
 
@@ -74,9 +74,9 @@
     min-width: 0;
     box-sizing: border-box;
     padding: 10px 12px;
-    color: #333;
-    background-color: #fff;
-    border: 1px solid #bdcbd9;
+    color: var(--text-color);
+    background-color: var(--surface-background);
+    border: 1px solid var(--input-border);
     border-radius: 6px;
     font: inherit;
 }
@@ -87,16 +87,16 @@
 
 .recipe-form-grid input:focus,
 .recipe-form-grid textarea:focus {
-    outline: 2px solid #0056b3;
+    outline: 2px solid var(--link-color);
     outline-offset: 2px;
 }
 
 .recipe-session-actions button,
 .recipe-editor button {
     padding: 10px 16px;
-    color: #fff;
-    background-color: #0056b3;
-    border: 1px solid #0056b3;
+    color: var(--header-foreground);
+    background-color: var(--link-color);
+    border: 1px solid var(--link-color);
     border-radius: 6px;
     font: inherit;
     font-weight: 700;
@@ -105,18 +105,18 @@
 
 .recipe-session-actions button:hover,
 .recipe-editor button:hover {
-    background-color: #00458f;
+    background-color: var(--link-hover-color);
 }
 
 .recipe-session-actions .button-secondary,
 .recipe-editor .button-secondary {
-    color: #0056b3;
-    background-color: #fff;
+    color: var(--link-color);
+    background-color: var(--surface-background);
 }
 
 .recipe-session-actions .button-secondary:hover,
 .recipe-editor .button-secondary:hover {
-    background-color: #edf4fb;
+    background-color: var(--soft-background);
 }
 
 .recipe-editor[hidden],
@@ -165,7 +165,7 @@
 }
 
 .form-hint {
-    color: #687789;
+    color: var(--subtle-color);
     font-size: 0.82rem;
     font-weight: 400;
 }
@@ -180,7 +180,7 @@
 
 .recipe-form-actions p {
     margin: 0;
-    color: #536273;
+    color: var(--muted-color);
 }
 
 .recipe-layout {
@@ -192,10 +192,10 @@
 
 .recipe-sidebar,
 .recipe-card {
-    background-color: #fff;
-    border: 1px solid #e2e9f1;
+    background-color: var(--surface-background);
+    border: 1px solid var(--surface-border);
     border-radius: 12px;
-    box-shadow: 0 4px 16px rgb(24 54 89 / 5%);
+    box-shadow: var(--card-shadow);
 }
 
 .recipe-sidebar {
@@ -204,7 +204,7 @@
 
 .recipe-sidebar h2 {
     margin: 0 0 16px;
-    color: #173b63;
+    color: var(--heading-color);
     font-size: 1.1rem;
 }
 
@@ -221,7 +221,7 @@
     width: 100%;
     gap: 4px;
     padding: 12px;
-    color: #173b63;
+    color: var(--heading-color);
     background: transparent;
     border: 0;
     border-radius: 8px;
@@ -233,22 +233,22 @@
 .recipe-list-button:hover,
 .recipe-list-button:focus-visible,
 .recipe-list-button[aria-pressed="true"] {
-    background-color: #edf4fb;
+    background-color: var(--soft-background);
 }
 
 .recipe-list-button:focus-visible {
-    outline: 2px solid #0056b3;
+    outline: 2px solid var(--link-color);
     outline-offset: 2px;
 }
 
 .recipe-list-empty {
     padding: 10px;
-    color: #687789;
+    color: var(--subtle-color);
     line-height: 1.5;
 }
 
 .recipe-list-note {
-    color: #687789;
+    color: var(--subtle-color);
     font-size: 0.8rem;
 }
 
@@ -259,7 +259,7 @@
 }
 
 .recipe-empty {
-    color: #687789;
+    color: var(--subtle-color);
     font-style: italic;
 }
 
@@ -273,24 +273,24 @@
     align-items: start;
     gap: 28px;
     padding-bottom: 24px;
-    border-bottom: 1px solid #e2e9f1;
+    border-bottom: 1px solid var(--surface-border);
 }
 
 .recipe-title h2 {
     margin: 0 0 10px;
-    color: #173b63;
+    color: var(--heading-color);
     font-size: clamp(1.7rem, 3vw, 2.25rem);
     line-height: 1.15;
 }
 
 .recipe-description {
     margin: 0;
-    color: #536273;
+    color: var(--muted-color);
 }
 
 .recipe-title > p:last-child {
     margin: 0;
-    color: #536273;
+    color: var(--muted-color);
 }
 
 .recipe-meta {
@@ -306,13 +306,13 @@
 }
 
 .recipe-meta dt {
-    color: #173b63;
+    color: var(--heading-color);
     font-weight: 700;
 }
 
 .recipe-meta dd {
     margin: 0;
-    color: #536273;
+    color: var(--muted-color);
 }
 
 .recipe-photo {
@@ -321,9 +321,9 @@
     margin: 0;
     place-items: center;
     padding: 16px;
-    color: #687789;
-    background-color: #edf2f7;
-    border: 1px dashed #9aabba;
+    color: var(--subtle-color);
+    background-color: var(--photo-placeholder-background);
+    border: 1px dashed var(--photo-placeholder-border);
     border-radius: 8px;
     text-align: center;
     font-size: 0.9rem;
@@ -351,7 +351,7 @@
 
 .recipe-section h3 {
     margin: 0 0 14px;
-    color: #173b63;
+    color: var(--heading-color);
     font-size: 1.2rem;
 }
 
@@ -361,13 +361,13 @@
     gap: 10px;
     margin: 0;
     padding-left: 22px;
-    color: #536273;
+    color: var(--muted-color);
     line-height: 1.55;
 }
 
 .recipe-notes-title {
     margin: 22px 0 10px;
-    color: #173b63;
+    color: var(--heading-color);
     font-size: 1rem;
 }
 

@@ -108,7 +108,7 @@ async function signInThroughSharedModal(page, path, email, isAdventureAuthor = f
     await dialog.getByLabel("Authorized Email Address").fill(email);
     await dialog.getByRole("button", { name: "Email me a sign-in link" }).click();
     await expect(dialog.getByRole("status")).toHaveText(
-        "If that email belongs to an authorized account, a sign-in link is on its way."
+        "If email is authorized, a sign-in link is on its way."
     );
     await dialog.getByRole("button", { name: "Close sign-in dialog" }).click();
 
@@ -134,7 +134,7 @@ test("navigation opens the authorized one-time sign-in modal", async ({ page }) 
     await dialog.getByRole("button", { name: "Email me a sign-in link" }).click();
 
     await expect(dialog.getByRole("status")).toHaveText(
-        "If that email belongs to an authorized account, a sign-in link is on its way."
+        "If email is authorized, a sign-in link is on its way."
     );
     const requests = await page.evaluate(() => window.__siteSignInTestState.requests);
     expect(requests).toHaveLength(1);
@@ -169,7 +169,7 @@ test("the shared sign-in grants adventure editing access to the authorized autho
     await expect(page.locator("#adventure-editor")).toBeVisible();
 });
 
-test("footer sign-in link opens the same modal and navigation link is right aligned", async ({ page }) => {
+test("footer sign-in link opens the same modal and navigation link aligns responsively", async ({ page }) => {
     await page.goto("/about.html");
     const header = page.locator(".main-navigation");
     const signInLink = header.getByRole("link", { name: "Sign in" });
@@ -188,14 +188,15 @@ test("footer sign-in link opens the same modal and navigation link is right alig
     const mobilePositions = await header.evaluate((element) => {
         const nav = element.querySelector("nav").getBoundingClientRect();
         const link = element.querySelector(".site-sign-in-link").getBoundingClientRect();
+        const bounds = element.getBoundingClientRect();
         return {
-            headerRight: element.getBoundingClientRect().right,
+            headerCenter: (bounds.left + bounds.right) / 2,
             navBottom: nav.bottom,
-            linkRight: link.right,
+            linkCenter: (link.left + link.right) / 2,
             linkTop: link.top,
         };
     });
-    expect(mobilePositions.headerRight - mobilePositions.linkRight).toBeCloseTo(16, 0);
+    expect(mobilePositions.linkCenter).toBeCloseTo(mobilePositions.headerCenter, 0);
     expect(mobilePositions.linkTop).toBeGreaterThanOrEqual(mobilePositions.navBottom);
 });
 

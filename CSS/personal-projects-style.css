@@ -7,16 +7,16 @@
 
 .project-card {
     min-width: 0;
-    background-color: #fff;
-    border: 1px solid #e2e9f1;
+    background-color: var(--surface-background);
+    border: 1px solid var(--surface-border);
     border-radius: 12px;
-    box-shadow: 0 4px 16px rgb(24 54 89 / 5%);
+    box-shadow: var(--card-shadow);
     transition: transform 160ms ease, box-shadow 160ms ease;
 }
 
 .project-card:hover {
     transform: translateY(-4px);
-    box-shadow: 0 10px 24px rgb(24 54 89 / 12%);
+    box-shadow: var(--card-shadow-hover);
 }
 
 .project-card a {
@@ -28,13 +28,13 @@
 }
 
 .project-card a:focus-visible {
-    outline: 3px solid #0056b3;
+    outline: 3px solid var(--link-color);
     outline-offset: 4px;
     border-radius: 10px;
 }
 
 .project-card-category {
-    color: #0056b3;
+    color: var(--link-color);
     font-size: 0.78rem;
     font-weight: 700;
     letter-spacing: 0.08em;
@@ -43,19 +43,19 @@
 
 .project-card h3 {
     margin: 14px 0 8px;
-    color: #173b63;
+    color: var(--heading-color);
     font-size: 1.4rem;
 }
 
 .project-card p {
     margin: 0;
-    color: #536273;
+    color: var(--muted-color);
 }
 
 .project-card-link {
     display: inline-block;
     margin-top: 24px;
-    color: #0056b3;
+    color: var(--link-color);
     font-weight: 700;
 }
 

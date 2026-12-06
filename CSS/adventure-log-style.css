@@ -6,10 +6,10 @@
 .adventure-editor,
 .adventure-sidebar,
 .adventure-story {
-    background-color: #fff;
-    border: 1px solid #e2e9f1;
+    background-color: var(--surface-background);
+    border: 1px solid var(--surface-border);
     border-radius: 12px;
-    box-shadow: 0 4px 16px rgb(24 54 89 / 5%);
+    box-shadow: var(--card-shadow);
 }
 
 .adventure-heading {
@@ -30,7 +30,7 @@
 
 .adventure-heading h2 {
     margin: 0 0 10px;
-    color: #173b63;
+    color: var(--heading-color);
     font-size: clamp(2rem, 4.5vw, 3rem);
     line-height: 1.1;
 }
@@ -38,7 +38,7 @@
 .adventure-intro,
 .adventure-edit-prompt {
     margin: 0;
-    color: #536273;
+    color: var(--muted-color);
 }
 
 .adventure-edit-prompt {
@@ -59,7 +59,7 @@
 .adventure-sidebar h2,
 .adventure-editor h2 {
     margin: 0 0 14px;
-    color: #173b63;
+    color: var(--heading-color);
     font-size: 1.15rem;
 }
 
@@ -76,7 +76,7 @@
     width: 100%;
     gap: 5px;
     padding: 12px;
-    color: #173b63;
+    color: var(--heading-color);
     background: transparent;
     border: 0;
     border-radius: 8px;
@@ -88,7 +88,7 @@
 .adventure-list-button:hover,
 .adventure-list-button:focus-visible,
 .adventure-list-button[aria-pressed="true"] {
-    background-color: #edf4fb;
+    background-color: var(--soft-background);
 }
 
 .adventure-list-button:focus-visible,
@@ -96,20 +96,20 @@
 .adventure-form-grid textarea:focus-visible,
 .adventure-session-actions button:focus-visible,
 .adventure-editor button:focus-visible {
-    outline: 2px solid #0056b3;
+    outline: 2px solid var(--link-color);
     outline-offset: 2px;
 }
 
 .adventure-list-note,
 .adventure-form-hint {
-    color: #687789;
+    color: var(--subtle-color);
     font-size: 0.82rem;
     font-weight: 400;
 }
 
 .adventure-list-empty,
 .adventure-empty {
-    color: #687789;
+    color: var(--subtle-color);
     line-height: 1.5;
 }
 
@@ -125,18 +125,18 @@
 
 .adventure-story h2 {
     margin: 0 0 12px;
-    color: #173b63;
+    color: var(--heading-color);
     font-size: clamp(1.7rem, 3vw, 2.25rem);
     line-height: 1.15;
 }
 
 .adventure-story-meta {
     margin: 0 0 18px;
-    color: #687789;
+    color: var(--subtle-color);
 }
 
 .adventure-story-summary {
-    color: #536273;
+    color: var(--muted-color);
     font-size: 1.05rem;
     font-weight: 700;
 }
@@ -152,7 +152,7 @@
 }
 
 .adventure-story-content {
-    color: #536273;
+    color: var(--muted-color);
     line-height: 1.75;
     overflow-wrap: anywhere;
     white-space: pre-wrap;
@@ -185,7 +185,7 @@
 .adventure-form-grid label {
     display: grid;
     gap: 8px;
-    color: #173b63;
+    color: var(--heading-color);
     font-weight: 700;
 }
 
@@ -195,9 +195,9 @@
     min-width: 0;
     box-sizing: border-box;
     padding: 10px 12px;
-    color: #333;
-    background-color: #fff;
-    border: 1px solid #bdcbd9;
+    color: var(--text-color);
+    background-color: var(--surface-background);
+    border: 1px solid var(--input-border);
     border-radius: 6px;
     font: inherit;
 }
@@ -209,9 +209,9 @@
 .adventure-session-actions button,
 .adventure-editor button {
     padding: 10px 16px;
-    color: #fff;
-    background-color: #0056b3;
-    border: 1px solid #0056b3;
+    color: var(--header-foreground);
+    background-color: var(--link-color);
+    border: 1px solid var(--link-color);
     border-radius: 6px;
     font: inherit;
     font-weight: 700;
@@ -220,18 +220,18 @@
 
 .adventure-session-actions button:hover,
 .adventure-editor button:hover {
-    background-color: #00458f;
+    background-color: var(--link-hover-color);
 }
 
 .adventure-session-actions .button-secondary,
 .adventure-editor .button-secondary {
-    color: #0056b3;
-    background-color: #fff;
+    color: var(--link-color);
+    background-color: var(--surface-background);
 }
 
 .adventure-session-actions .button-secondary:hover,
 .adventure-editor .button-secondary:hover {
-    background-color: #edf4fb;
+    background-color: var(--soft-background);
 }
 
 .adventure-session-actions {
@@ -294,7 +294,7 @@
     width: 18px;
     height: 18px;
     margin: 0;
-    accent-color: #0056b3;
+    accent-color: var(--link-color);
 }
 
 .adventure-form-actions {
@@ -307,7 +307,7 @@
 
 .adventure-form-actions p {
     margin: 0;
-    color: #536273;
+    color: var(--muted-color);
 }
 
 @media (max-width: 760px) {
