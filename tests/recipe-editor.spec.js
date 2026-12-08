@@ -14,9 +14,8 @@ for (const viewport of viewports) {
         const editor = page.locator("#recipe-editor");
         await expect(editor).toBeHidden();
         await expect(page.locator("#recipe-edit-prompt")).toBeVisible();
-        await expect(page.locator("#recipe-edit-button")).toBeHidden();
         await editor.evaluate((element) => {
-            element.hidden = false;
+            element.showModal();
         });
         await expect(editor).toBeVisible();
 
@@ -38,7 +37,7 @@ for (const viewport of viewports) {
             });
         });
 
-        expect(fields).toHaveLength(7);
+        expect(fields).toHaveLength(8);
         for (const field of fields) {
             expect(field.left, `${field.label} extends beyond its column on the left`).toBeGreaterThanOrEqual(field.labelLeft - 1);
             expect(field.right, `${field.label} extends beyond its column on the right`).toBeLessThanOrEqual(field.labelRight + 1);

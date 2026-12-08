@@ -26,7 +26,6 @@
                     <p class="recipe-user" id="recipe-user" hidden></p>
                 </div>
                 <div class="recipe-session-actions" id="session-actions" hidden>
-                    <button id="recipe-edit-button" type="button" aria-controls="recipe-editor" aria-expanded="false">Edit</button>
                     <button class="button-secondary" id="sign-out-button" type="button">Sign out</button>
                 </div>
             </div>
@@ -40,6 +39,7 @@
                         <li class="recipe-list-empty">Loading recipes...</li>
                     </ul>
                 </nav>
+                <button class="recipe-new-button button-secondary" id="new-recipe-button" type="button" hidden>New Recipe</button>
             </aside>
 
             <article class="recipe-card" id="recipe-card" aria-live="polite">
@@ -47,24 +47,26 @@
             </article>
         </div>
 
-        <section class="recipe-editor" id="recipe-editor" aria-labelledby="editor-title" hidden>
+        <dialog class="recipe-editor" id="recipe-editor" aria-labelledby="editor-title">
             <div class="recipe-editor-heading">
                 <div>
-                    <p class="eyebrow">Recipe Editors</p>
-                    <h2 id="editor-title">Add a recipe</h2>
+                    <h2 id="editor-title">Add A Recipe</h2>
                 </div>
-                <button class="button-secondary" id="new-recipe-button" type="button">New recipe</button>
             </div>
             <form id="recipe-form">
                 <input id="recipe-id" name="id" type="hidden">
                 <div class="recipe-form-grid">
                     <label>
-                        Recipe name
+                        Recipe Name
                         <input id="recipe-name" name="title" type="text" maxlength="160" required>
                     </label>
                     <label>
                         Original Chef
                         <input id="recipe-chef" name="chef" type="text" maxlength="120">
+                    </label>
+                    <label>
+                        Servings
+                        <input id="recipe-servings" name="servings" type="text" maxlength="30">
                     </label>
                     <label>
                         Recipe Description
@@ -83,16 +85,17 @@
                         <textarea id="recipe-notes" name="notes" rows="4"></textarea>
                     </label>
                     <label>
-                        Recipe photo <span class="form-hint">Optional; JPG, PNG, or WebP up to 5 MB</span>
+                        Recipe Photo <span class="form-hint">Optional; JPG, PNG, or WebP up to 5 MB</span>
                         <input id="recipe-photo" name="photo" type="file" accept="image/jpeg,image/png,image/webp">
                     </label>
                 </div>
                 <div class="recipe-form-actions">
-                    <button type="submit">Save recipe</button>
+                    <button type="submit">Save Recipe</button>
+                    <button class="button-secondary" id="cancel-recipe-button" type="button">Cancel</button>
                     <p id="form-status" role="status" aria-live="polite"></p>
                 </div>
             </form>
-        </section>
+        </dialog>
     </main>
 </body>
 </html>

@@ -38,16 +38,20 @@
 }
 
 .recipe-editor {
-    margin-bottom: 28px;
+    box-sizing: border-box;
+    width: min(900px, calc(100vw - 32px));
+    max-height: calc(100vh - 32px);
+    margin: auto;
     padding: 22px 24px;
     background-color: var(--surface-background);
     border: 1px solid var(--surface-border);
     border-radius: 12px;
     box-shadow: var(--card-shadow);
+    overflow-y: auto;
 }
 
-.recipe-editor {
-    margin-bottom: 0;
+.recipe-editor::backdrop {
+    background: rgb(0 0 0 / 55%);
 }
 
 .recipe-editor h2 {
@@ -92,7 +96,8 @@
 }
 
 .recipe-session-actions button,
-.recipe-editor button {
+.recipe-editor button,
+.recipe-new-button {
     padding: 10px 16px;
     color: var(--header-foreground);
     background-color: var(--link-color);
@@ -104,22 +109,24 @@
 }
 
 .recipe-session-actions button:hover,
-.recipe-editor button:hover {
+.recipe-editor button:hover,
+.recipe-new-button:hover {
     background-color: var(--link-hover-color);
 }
 
 .recipe-session-actions .button-secondary,
-.recipe-editor .button-secondary {
+.recipe-editor .button-secondary,
+.recipe-new-button.button-secondary {
     color: var(--link-color);
     background-color: var(--surface-background);
 }
 
 .recipe-session-actions .button-secondary:hover,
-.recipe-editor .button-secondary:hover {
+.recipe-editor .button-secondary:hover,
+.recipe-new-button.button-secondary:hover {
     background-color: var(--soft-background);
 }
 
-.recipe-editor[hidden],
 .recipe-session-actions[hidden],
 .recipe-user[hidden] {
     display: none;
@@ -216,6 +223,11 @@
     list-style: none;
 }
 
+.recipe-new-button {
+    width: 100%;
+    margin-top: 16px;
+}
+
 .recipe-list-button {
     display: grid;
     width: 100%;
@@ -281,6 +293,21 @@
     color: var(--heading-color);
     font-size: clamp(1.7rem, 3vw, 2.25rem);
     line-height: 1.15;
+}
+
+.recipe-edit-link {
+    padding: 10px 16px;
+    color: var(--header-foreground);
+    background-color: var(--link-color);
+    border: 1px solid var(--link-color);
+    border-radius: 6px;
+    font: inherit;
+    font-weight: 700;
+    cursor: pointer;
+}
+
+.recipe-edit-link:hover {
+    background-color: var(--link-hover-color);
 }
 
 .recipe-description {

@@ -2,7 +2,7 @@ import { SUPABASE_PUBLISHABLE_KEY, SUPABASE_URL } from "./supabase-config.js";
 import { getSupabaseClient } from "./supabase-client.js";
 
 const RECIPE_TABLE = "tbl_recipes";
-const RECIPE_COLUMNS = "uid_primary_key,txt_title,txt_description,txt_chef,jsb_ingredients,jsb_directions,jsb_notes,txt_photo_path,uid_created_by,tmz_created_at,uid_updated_by,tmz_updated_at,bool_active";
+const RECIPE_COLUMNS = "uid_primary_key,txt_title,txt_description,txt_chef,txt_servings,jsb_ingredients,jsb_directions,jsb_notes,txt_photo_path,uid_created_by,tmz_created_at,uid_updated_by,tmz_updated_at,bool_active";
 const PHOTO_BUCKET = "recipe-photos";
 const MAX_PHOTO_SIZE = 5 * 1024 * 1024;
 const ALLOWED_PHOTO_TYPES = new Set(["image/jpeg", "image/png", "image/webp"]);
@@ -11,7 +11,6 @@ const statusMessage = document.querySelector("#recipe-status");
 const formStatus = document.querySelector("#form-status");
 const sessionActions = document.querySelector("#session-actions");
 const signOutButton = document.querySelector("#sign-out-button");
-const editButton = document.querySelector("#recipe-edit-button");
 const editPrompt = document.querySelector("#recipe-edit-prompt");
 const recipeUser = document.querySelector("#recipe-user");
 const recipeEditor = document.querySelector("#recipe-editor");
@@ -19,11 +18,13 @@ const recipeForm = document.querySelector("#recipe-form");
 const recipeList = document.querySelector("#recipe-list");
 const recipeCard = document.querySelector("#recipe-card");
 const newRecipeButton = document.querySelector("#new-recipe-button");
+const cancelRecipeButton = document.querySelector("#cancel-recipe-button");
 const formFields = {
     id: document.querySelector("#recipe-id"),
     title: document.querySelector("#recipe-name"),
     description: document.querySelector("#recipe-description"),
     chef: document.querySelector("#recipe-chef"),
+    servings: document.querySelector("#recipe-servings"),
     ingredients: document.querySelector("#recipe-ingredients"),
     directions: document.querySelector("#recipe-directions"),
     notes: document.querySelector("#recipe-notes"),
@@ -43,12 +44,12 @@ if (!hasConfiguration) {
     let recipes = [];
     let selectedRecipeId = null;
     let currentUser = null;
-    let isEditorOpen = false;
 
     signOutButton.addEventListener("click", signOut);
-    editButton.addEventListener("click", toggleEditor);
     recipeForm.addEventListener("submit", saveRecipe);
     newRecipeButton.addEventListener("click", startNewRecipe);
+    cancelRecipeButton.addEventListener("click", closeRecipeEditor);
+    recipeEditor.addEventListener("close", resetRecipeForm);
 
     initialize();
 
@@ -77,13 +78,13 @@ if (!hasConfiguration) {
     function updateSessionView() {
         const signedIn = currentUser !== null;
         sessionActions.hidden = !signedIn;
+        newRecipeButton.hidden = !signedIn;
         editPrompt.hidden = signedIn;
         if (!signedIn) {
-            isEditorOpen = false;
+            if (recipeEditor.open) {
+                closeRecipeEditor();
+            }
         }
-        recipeEditor.hidden = !signedIn || !isEditorOpen;
-        editButton.textContent = isEditorOpen ? "Close editor" : "Edit";
-        editButton.setAttribute("aria-expanded", String(isEditorOpen));
         recipeUser.hidden = !signedIn;
         recipeUser.textContent = signedIn ? `Signed in as ${currentUser.email}` : "";
         statusMessage.textContent = signedIn
@@ -106,7 +107,7 @@ if (!hasConfiguration) {
             .from(RECIPE_TABLE)
             .select(RECIPE_COLUMNS)
             .eq("bool_active", true)
-            .order("txt_title", { ascending: true });
+            .order("tmz_updated_at", { desc: true });
 
         if (error) {
             recipeList.replaceChildren(makeMessageItem("Recipes could not be loaded."));
@@ -147,13 +148,8 @@ if (!hasConfiguration) {
             button.append(title, chef);
             button.addEventListener("click", () => {
                 selectedRecipeId = recipe.uid_primary_key;
-                recipeForm.reset();
-                formStatus.textContent = "";
                 renderRecipeList();
                 renderSelectedRecipe();
-                if (!currentUser) {
-                    formFields.id.value = "";
-                }
             });
             item.append(button);
             recipeList.append(item);
@@ -171,17 +167,27 @@ if (!hasConfiguration) {
         header.className = "recipe-header";
         const titleContainer = document.createElement("div");
         titleContainer.className = "recipe-title";
-        titleContainer.append(
-            makeHeading(2, recipe.txt_title),
-        );
+        if (currentUser) {
+            const editLink = document.createElement("button");
+            editLink.type = "button";
+            editLink.className = "recipe-edit-link";
+            editLink.textContent = "Edit";
+            editLink.setAttribute("aria-label", `Edit ${recipe.txt_title}`);
+            editLink.addEventListener("click", () => startEditRecipe(recipe));
+            titleContainer.append(editLink);
+        }
+        titleContainer.append(makeHeading(2, recipe.txt_title));
         if (recipe.txt_description) {
             titleContainer.append(makeParagraph(recipe.txt_description, "recipe-description"));
         }
 
         const meta = document.createElement("dl");
         meta.className = "recipe-meta";
+        if (recipe.txt_servings) {
+            meta.append(makeMetaField("Servings:", recipe.txt_servings));
+        }
         meta.append(
-            makeMetaField("Chef:", recipe.txt_chef || "Not specified"),
+            makeMetaField("Chef:", recipe.txt_chef || "Unknown"),
             makeMetaField("Last Updated:", formatDate(recipe.tmz_updated_at)),
         );
         titleContainer.append(meta);
@@ -211,10 +217,6 @@ if (!hasConfiguration) {
         directions.append(makeHeading(4, "Notes:", "recipe-notes-title"));
         directions.append(makeList(recipe.jsb_notes, "ul", "recipe-notes", "No notes added."));
         recipeCard.replaceChildren(header, details);
-
-        if (currentUser) {
-            fillForm(recipe);
-        }
     }
 
     async function saveRecipe(event) {
@@ -243,6 +245,7 @@ if (!hasConfiguration) {
                 txt_title: formFields.title.value.trim(),
                 txt_description: formFields.description.value.trim(),
                 txt_chef: formFields.chef.value.trim(),
+                txt_servings: formFields.servings.value.trim() || null,
                 jsb_ingredients: splitLines(formFields.ingredients.value),
                 jsb_directions: splitLines(formFields.directions.value),
                 jsb_notes: splitLines(formFields.notes.value),
@@ -265,6 +268,8 @@ if (!hasConfiguration) {
 
             selectedRecipeId = data.uid_primary_key;
             formStatus.textContent = "Recipe saved.";
+            statusMessage.textContent = "Recipe saved.";
+            recipeEditor.close();
             recipeForm.reset();
             formFields.id.value = "";
             await loadRecipes();
@@ -292,17 +297,26 @@ if (!hasConfiguration) {
         formFields.id.value = "";
         formStatus.textContent = "";
         document.querySelector("#editor-title").textContent = "Add a recipe";
+        recipeEditor.showModal();
         formFields.title.focus();
     }
 
-    function toggleEditor() {
-        isEditorOpen = !isEditorOpen;
-        recipeEditor.hidden = !isEditorOpen;
-        editButton.textContent = isEditorOpen ? "Close editor" : "Edit";
-        editButton.setAttribute("aria-expanded", String(isEditorOpen));
-        if (isEditorOpen) {
-            recipeEditor.scrollIntoView({ behavior: "smooth", block: "start" });
-        }
+    function startEditRecipe(recipe) {
+        fillForm(recipe);
+        formStatus.textContent = "";
+        recipeEditor.showModal();
+        formFields.title.focus();
+    }
+
+    function closeRecipeEditor() {
+        recipeEditor.close();
+        resetRecipeForm();
+    }
+
+    function resetRecipeForm() {
+        recipeForm.reset();
+        formFields.id.value = "";
+        formStatus.textContent = "";
     }
 
     function fillForm(recipe) {
@@ -310,11 +324,12 @@ if (!hasConfiguration) {
         formFields.title.value = recipe.txt_title;
         formFields.description.value = recipe.txt_description ?? "";
         formFields.chef.value = recipe.txt_chef ?? "";
+        formFields.servings.value = recipe.txt_servings ?? "";
         formFields.ingredients.value = joinLines(recipe.jsb_ingredients);
         formFields.directions.value = joinLines(recipe.jsb_directions);
         formFields.notes.value = joinLines(recipe.jsb_notes);
         formFields.photo.value = "";
-        document.querySelector("#editor-title").textContent = "Edit recipe";
+        document.querySelector("#editor-title").textContent = "Edit Recipe";
     }
 }
 

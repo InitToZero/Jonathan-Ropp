@@ -25,6 +25,8 @@ export function createClient() {
             },
             async signOut() {
                 state.signOutCount += 1;
+                state.session = null;
+                authListeners.forEach((listener) => listener("SIGNED_OUT", null));
                 window.sessionStorage.setItem("site-auth-test-sign-outs", String(state.signOutCount));
                 return { error: null };
             }
@@ -36,9 +38,13 @@ export function createClient() {
             const rows = table === "tbl_adventure_posts" ? state.posts : state.recipes;
             let operation = "select";
             let values;
+            let recordId;
             const query = {
                 select() { return query; },
-                eq() { return query; },
+                eq(_column, value) {
+                    recordId = value;
+                    return query;
+                },
                 order() { return query; },
                 insert(record) {
                     operation = "insert";
@@ -55,8 +61,19 @@ export function createClient() {
                     if (operation === "select") {
                         return Promise.resolve({ data: rows, error: null }).then(resolve, reject);
                     }
-                    const saved = { ...values, uid_primary_key: "recipe-new" };
-                    rows.push(saved);
+                    const saved = operation === "update"
+                        ? {
+                            ...rows.find((row) => row.uid_primary_key === recordId),
+                            ...values,
+                            tmz_updated_at: new Date().toISOString(),
+                        }
+                        : { ...values, uid_primary_key: "recipe-new" };
+                    if (operation === "update") {
+                        const index = rows.findIndex((row) => row.uid_primary_key === recordId);
+                        rows[index] = saved;
+                    } else {
+                        rows.push(saved);
+                    }
                     return Promise.resolve({
                         data: { uid_primary_key: saved.uid_primary_key },
                         error: null,
@@ -147,18 +164,98 @@ test("navigation opens the authorized one-time sign-in modal", async ({ page }) 
     });
 });
 
+test("the shared account link offers sign out while signed in", async ({ page }) => {
+    await page.addInitScript(() => {
+        window.__siteSignInTestState.session = {
+            user: { id: "authorized-user", email: "editor@example.com" },
+        };
+    });
+    await page.goto("/about.html");
+    const accountLink = page.locator(".main-navigation .site-sign-in-link");
+
+    await expect(accountLink).toHaveText("Sign out");
+    await accountLink.click();
+
+    await expect(accountLink).toHaveText("Sign in");
+    expect(await page.evaluate(() => window.__siteSignInTestState.signOutCount)).toBe(1);
+});
+
 test("the shared sign-in grants recipe editing access", async ({ page }) => {
     await signInThroughSharedModal(page, "/recipes.html", "recipe-editor@example.com");
 
-    await expect(page.locator("#recipe-edit-button")).toBeVisible();
-    await page.getByRole("button", { name: "Edit" }).click();
+    await expect(page.locator("#new-recipe-button")).toBeVisible();
+    await page.getByRole("button", { name: "New recipe" }).click();
     await expect(page.locator("#recipe-editor")).toBeVisible();
+    await expect(page.getByRole("button", { name: "Cancel" })).toBeVisible();
     await page.getByLabel("Recipe name").fill("Test recipe");
     await page.getByLabel("Recipe Description").fill("A recipe for access testing.");
+    const servingsInput = page.getByLabel("Servings");
+    await expect(servingsInput).toHaveAttribute("maxlength", "30");
+    await servingsInput.fill("4-6");
     await page.getByLabel("Ingredients").fill("1 cup flour");
     await page.getByLabel("Directions").fill("Mix and bake.");
     await page.getByRole("button", { name: "Save recipe" }).click();
-    await expect(page.getByText("Recipe saved.")).toBeVisible();
+    await expect(page.locator("#recipe-status")).toHaveText("Recipe saved.");
+    await expect(page.locator("#recipe-editor")).toBeHidden();
+    await expect(page.locator(".recipe-meta-item").nth(0).locator("dt")).toHaveText("Servings:");
+    await expect(page.locator(".recipe-meta-item").nth(0).locator("dd")).toHaveText("4-6");
+    await expect(page.locator(".recipe-meta-item").nth(1).locator("dt")).toHaveText("Chef:");
+});
+
+test("recipe servings can be left blank", async ({ page }) => {
+    await signInThroughSharedModal(page, "/recipes.html", "recipe-editor@example.com");
+    await page.getByRole("button", { name: "New Recipe" }).click();
+    await page.getByLabel("Recipe Name").fill("Recipe without a serving count");
+    await page.getByLabel("Recipe Description").fill("A recipe without a serving count.");
+    await page.getByLabel("Ingredients").fill("1 cup flour");
+    await page.getByLabel("Directions").fill("Mix and bake.");
+    await page.getByRole("button", { name: "Save Recipe" }).click();
+
+    await expect(page.locator("#recipe-status")).toHaveText("Recipe saved.");
+    await expect(page.locator(".recipe-meta dt", { hasText: "Servings:" })).toHaveCount(0);
+    await expect(page.locator(".recipe-meta-item").first().locator("dt")).toHaveText("Chef:");
+});
+
+test("editing a recipe opens its populated form and cancel discards changes", async ({ page }) => {
+    await page.addInitScript(() => {
+        window.__siteSignInTestState.recipes = [{
+            uid_primary_key: "recipe-1",
+            txt_title: "Family Pancakes",
+            txt_description: "A weekend favorite.",
+            txt_chef: "Grandma",
+            txt_servings: "6-8 servings",
+            jsb_ingredients: ["1 cup flour"],
+            jsb_directions: ["Mix and cook."],
+            jsb_notes: [],
+            txt_photo_path: null,
+            tmz_updated_at: "2026-01-02T12:00:00Z",
+        }];
+    });
+    await signInThroughSharedModal(page, "/recipes.html", "recipe-editor@example.com");
+    const editButton = page.getByRole("button", { name: "Edit Family Pancakes" });
+
+    await expect(editButton).toBeVisible();
+    await editButton.click();
+    await expect(page.locator("#recipe-editor")).toBeVisible();
+    await expect(page.getByLabel("Recipe name")).toHaveValue("Family Pancakes");
+    await expect(page.getByLabel("Servings")).toHaveValue("6-8 servings");
+    await page.getByLabel("Recipe name").fill("Unsaved recipe change");
+    await page.getByLabel("Servings").fill("7-9 servings");
+    await page.getByRole("button", { name: "Cancel" }).click();
+
+    await expect(page.locator("#recipe-editor")).toBeHidden();
+    await editButton.click();
+    await expect(page.getByLabel("Recipe name")).toHaveValue("Family Pancakes");
+    await expect(page.getByLabel("Servings")).toHaveValue("6-8 servings");
+    await page.getByLabel("Recipe name").fill("Family Pancakes Updated");
+    await page.getByLabel("Servings").fill("8 servings");
+    await page.getByRole("button", { name: "Save recipe" }).click();
+
+    await expect(page.locator("#recipe-editor")).toBeHidden();
+    await expect(page.getByRole("heading", { name: "Family Pancakes Updated" })).toBeVisible();
+    await expect(page.locator(".recipe-meta-item").nth(0).locator("dt")).toHaveText("Servings:");
+    await expect(page.locator(".recipe-meta-item").nth(0).locator("dd")).toHaveText("8 servings");
+    await expect(page.locator(".recipe-meta-item").nth(1).locator("dt")).toHaveText("Chef:");
 });
 
 test("the shared sign-in grants adventure editing access to the authorized author", async ({ page }) => {
@@ -206,8 +303,9 @@ test("activity resets the 12-hour countdown and idle sign-out redirects to About
     await page.waitForFunction(() => window.__siteSignInTestState.initialAuthStateReady);
 
     await page.evaluate(() => {
-        window.__siteSignInTestState.authStateListener("SIGNED_IN", {
-            user: { id: "authorized-user", email: "editor@example.com" },
+        const session = { user: { id: "authorized-user", email: "editor@example.com" } };
+        window.__siteSignInTestState.authListeners.forEach((listener) => {
+            listener("SIGNED_IN", session);
         });
     });
     await page.clock.runFor(1);

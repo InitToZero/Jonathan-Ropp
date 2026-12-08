@@ -10,6 +10,9 @@ const siteThemes = [
     { id: "ocean", label: "Ocean" },
     { id: "christmas", label: "Christmas" }
 ];
+const accountLinks = [];
+let currentUser = null;
+let isSigningOut = false;
 const themeStorageKey = "site-theme";
 const storedTheme = localStorage.getItem(themeStorageKey);
 const migratedTheme = storedTheme === "test" ? "forest" : storedTheme;
@@ -25,7 +28,16 @@ function makeSignInLink(className = "") {
     link.textContent = "Sign in";
     link.className = className;
     link.dataset.siteSignInOpen = "";
+    accountLinks.push(link);
     return link;
+}
+
+function updateAccountLinks(user) {
+    currentUser = user;
+    accountLinks.forEach((link) => {
+        link.href = user ? "#sign-out" : "#sign-in";
+        link.textContent = user ? "Sign out" : "Sign in";
+    });
 }
 
 document.querySelectorAll("[data-site-header]").forEach((header) => {
@@ -182,9 +194,42 @@ signInForm.append(emailLabel, emailInput, submitButton, signInStatus);
 signInDialog.append(dialogHeader, dialogDescription, signInForm);
 document.body.appendChild(signInDialog);
 
+const accountStatus = document.createElement("p");
+accountStatus.className = "visually-hidden";
+accountStatus.setAttribute("role", "status");
+accountStatus.setAttribute("aria-live", "polite");
+document.body.appendChild(accountStatus);
+
 document.querySelectorAll("[data-site-sign-in-open]").forEach((link) => {
-    link.addEventListener("click", (event) => {
+    link.addEventListener("click", async (event) => {
         event.preventDefault();
+        if (currentUser) {
+            if (isSigningOut) {
+                return;
+            }
+
+            isSigningOut = true;
+            accountStatus.textContent = "Signing out...";
+            try {
+                const { getSupabaseClient } = await import("./supabase-client.js");
+                const supabase = getSupabaseClient();
+                if (!supabase) {
+                    throw new Error("Sign-out is unavailable, database not connected.");
+                }
+
+                const { error } = await supabase.auth.signOut();
+                if (error) {
+                    throw error;
+                }
+                accountStatus.textContent = "You have been signed out.";
+            } catch (error) {
+                accountStatus.textContent = `Could not sign out: ${error.message}`;
+            } finally {
+                isSigningOut = false;
+            }
+            return;
+        }
+
         signInDialog.showModal();
         emailInput.focus();
     });
@@ -222,7 +267,15 @@ signInForm.addEventListener("submit", async (event) => {
 });
 
 void import("./supabase-client.js")
-    .then(({ getSupabaseClient }) => getSupabaseClient())
+    .then(({ getSupabaseClient }) => {
+        const supabase = getSupabaseClient();
+        supabase?.auth.onAuthStateChange((event, session) => {
+            updateAccountLinks(session?.user ?? null);
+            if (event === "SIGNED_OUT") {
+                accountStatus.textContent = "You have been signed out.";
+            }
+        });
+    })
     .catch((error) => {
         console.error("Could not initialize database sign-in monitoring.", error);
     });

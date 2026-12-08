@@ -135,7 +135,7 @@ if (!hasConfiguration) {
             .from(POST_TABLE)
             .select(isAdventureAuthor ? AUTHOR_POST_COLUMNS : PUBLIC_POST_COLUMNS)
             .order("dte_start_date", { ascending: false, nullsFirst: false })
-            .order("tmz_created_at", { ascending: false });
+            .order("tmz_updated_at", { ascending: false });
 
         if (error) {
             postList.replaceChildren(makeMessageItem("Adventures could not be loaded."));
