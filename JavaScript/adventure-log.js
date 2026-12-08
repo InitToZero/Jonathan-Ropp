@@ -209,10 +209,7 @@ if (!hasConfiguration) {
 
         const metadata = document.createElement("p");
         metadata.className = "adventure-story-meta";
-        const metadataItems = [formatDateRange(post.dte_start_date, post.dte_end_date), post.txt_location];
-        if (isAdventureAuthor && post.uid_updated_by) {
-            metadataItems.push(`Last updated by user ${post.uid_updated_by}`);
-        }
+        const metadataItems = [post.txt_location, formatDateRange(post.dte_start_date, post.dte_end_date)];
         metadata.textContent = metadataItems.filter(Boolean).join(" · ");
 
         const story = document.createElement("div");
