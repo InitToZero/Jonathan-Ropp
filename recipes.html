@@ -23,10 +23,6 @@
                     <p>A collection of Jonathan's favorite recipes worth sharing.</p>
                     <p id="recipe-edit-prompt">To add or edit recipes, <a href="#sign-in" data-site-sign-in-open>sign in</a> with an authorized account.</p>
                     <p id="recipe-status" class="visually-hidden" role="status" aria-live="polite">Connecting to the recipe collection...</p>
-                    <p class="recipe-user" id="recipe-user" hidden></p>
-                </div>
-                <div class="recipe-session-actions" id="session-actions" hidden>
-                    <button class="button-secondary" id="sign-out-button" type="button">Sign out</button>
                 </div>
             </div>
         </section>
@@ -39,7 +35,7 @@
                         <li class="recipe-list-empty">Loading recipes...</li>
                     </ul>
                 </nav>
-                <button class="recipe-new-button button-secondary" id="new-recipe-button" type="button" hidden>New Recipe</button>
+                <button class="recipe-new-button button-secondary" id="new-recipe-button" type="button" hidden>Add New Recipe</button>
             </aside>
 
             <article class="recipe-card" id="recipe-card" aria-live="polite">
@@ -72,14 +68,18 @@
                         Recipe Description
                         <textarea id="recipe-description" name="description" rows="3" required></textarea>
                     </label>
-                    <label>
-                        Ingredients <span class="form-hint">One ingredient per line</span>
-                        <textarea id="recipe-ingredients" name="ingredients" rows="7" required></textarea>
-                    </label>
-                    <label>
-                        Directions <span class="form-hint">One step per line</span>
-                        <textarea id="recipe-directions" name="directions" rows="7" required></textarea>
-                    </label>
+                    <fieldset class="recipe-subsections" id="recipe-ingredients-fieldset">
+                        <legend>Ingredients</legend>
+                        <p class="form-hint">Add a title to group ingredients; leave it blank for an unsectioned list.</p>
+                        <div class="recipe-subsection-list" id="recipe-ingredients-sections"></div>
+                        <button class="button-secondary" id="add-ingredient-subsection" type="button">Add ingredients subsection</button>
+                    </fieldset>
+                    <fieldset class="recipe-subsections" id="recipe-directions-fieldset">
+                        <legend>Directions</legend>
+                        <p class="form-hint">Add a title to group steps; leave it blank for unsectioned directions.</p>
+                        <div class="recipe-subsection-list" id="recipe-directions-sections"></div>
+                        <button class="button-secondary" id="add-direction-subsection" type="button">Add directions subsection</button>
+                    </fieldset>
                     <label>
                         Notes <span class="form-hint">Optional; one note per line</span>
                         <textarea id="recipe-notes" name="notes" rows="4"></textarea>

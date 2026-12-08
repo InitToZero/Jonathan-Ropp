@@ -229,9 +229,17 @@ h1 {
     outline-offset: 4px;
 }
 
-.main-navigation .site-sign-in-link {
+.main-navigation .site-account-actions {
     grid-column: 3;
+    display: flex;
+    align-items: center;
     justify-self: end;
+    gap: 12px;
+}
+
+.site-account-user {
+    color: var(--navigation-foreground);
+    font-size: 0.78rem;
 }
 
 .site-theme-picker {
@@ -262,7 +270,8 @@ h1 {
     outline-offset: 2px;
 }
 
-.site-sign-in-dialog {
+.site-sign-in-dialog,
+.site-sign-out-dialog {
     box-sizing: border-box;
     width: min(440px, calc(100% - 32px));
     padding: 28px;
@@ -272,17 +281,55 @@ h1 {
     box-shadow: 0 16px 48px rgb(0 0 0 / 24%);
 }
 
-.site-sign-in-dialog::backdrop {
+.site-sign-in-dialog::backdrop,
+.site-sign-out-dialog::backdrop {
     background-color: rgb(14 31 51 / 58%);
 }
 
-.site-sign-in-dialog h2 {
+.site-sign-in-dialog h2,
+.site-sign-out-dialog h2 {
     margin: 0;
     color: var(--heading-color);
 }
 
-.site-sign-in-dialog p {
+.site-sign-in-dialog p,
+.site-sign-out-dialog p {
     margin: 16px 0;
+}
+
+.site-sign-out-status {
+    min-height: 1.5em;
+}
+
+.site-sign-out-actions {
+    display: flex;
+    justify-content: flex-end;
+    gap: 12px;
+    margin-top: 20px;
+}
+
+.site-sign-out-actions button {
+    padding: 10px 16px;
+    border: 0;
+    border-radius: 5px;
+    font: inherit;
+    font-weight: 700;
+    cursor: pointer;
+}
+
+.site-sign-out-confirm {
+    color: var(--header-foreground);
+    background-color: var(--link-color);
+}
+
+.site-sign-out-cancel {
+    color: var(--link-color);
+    background-color: var(--soft-background);
+}
+
+.site-sign-out-actions button:disabled {
+    cursor: wait;
+    opacity: 0.7;
 }
 
 .site-sign-in-dialog-header {
@@ -361,7 +408,7 @@ main a {
 .site-footer-content {
     display: grid;
     max-width: var(--content-max-width);
-    grid-template-columns: repeat(4, max-content);
+    grid-template-columns: repeat(3, max-content);
     justify-content: space-between;
     gap: 20px;
     margin: 0 auto;
@@ -539,8 +586,10 @@ p {
         flex-wrap: wrap;
     }
 
-    .main-navigation .site-sign-in-link {
+    .main-navigation .site-account-actions {
         align-self: center;
+        flex-wrap: wrap;
+        justify-content: center;
     }
 
     .main-navigation .github-link {

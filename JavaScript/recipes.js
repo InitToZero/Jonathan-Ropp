@@ -6,13 +6,12 @@ const RECIPE_COLUMNS = "uid_primary_key,txt_title,txt_description,txt_chef,txt_s
 const PHOTO_BUCKET = "recipe-photos";
 const MAX_PHOTO_SIZE = 5 * 1024 * 1024;
 const ALLOWED_PHOTO_TYPES = new Set(["image/jpeg", "image/png", "image/webp"]);
+// Marker records share the existing JSON string arrays with list items.
+const RECIPE_SUBSECTION_MARKER = "__recipe_subsection_v1__:";
 
 const statusMessage = document.querySelector("#recipe-status");
 const formStatus = document.querySelector("#form-status");
-const sessionActions = document.querySelector("#session-actions");
-const signOutButton = document.querySelector("#sign-out-button");
 const editPrompt = document.querySelector("#recipe-edit-prompt");
-const recipeUser = document.querySelector("#recipe-user");
 const recipeEditor = document.querySelector("#recipe-editor");
 const recipeForm = document.querySelector("#recipe-form");
 const recipeList = document.querySelector("#recipe-list");
@@ -25,8 +24,8 @@ const formFields = {
     description: document.querySelector("#recipe-description"),
     chef: document.querySelector("#recipe-chef"),
     servings: document.querySelector("#recipe-servings"),
-    ingredients: document.querySelector("#recipe-ingredients"),
-    directions: document.querySelector("#recipe-directions"),
+    ingredients: document.querySelector("#recipe-ingredients-sections"),
+    directions: document.querySelector("#recipe-directions-sections"),
     notes: document.querySelector("#recipe-notes"),
     photo: document.querySelector("#recipe-photo"),
 };
@@ -37,7 +36,6 @@ const hasConfiguration = SUPABASE_URL.startsWith("https://")
 if (!hasConfiguration) {
     statusMessage.textContent = "Add your Supabase project URL and publishable key in JavaScript/supabase-config.js to connect recipes.";
     editPrompt.hidden = true;
-    sessionActions.hidden = true;
     recipeList.replaceChildren(makeMessageItem("Recipe list is not connected yet."));
 } else {
     const supabase = getSupabaseClient();
@@ -45,12 +43,18 @@ if (!hasConfiguration) {
     let selectedRecipeId = null;
     let currentUser = null;
 
-    signOutButton.addEventListener("click", signOut);
     recipeForm.addEventListener("submit", saveRecipe);
     newRecipeButton.addEventListener("click", startNewRecipe);
     cancelRecipeButton.addEventListener("click", closeRecipeEditor);
     recipeEditor.addEventListener("close", resetRecipeForm);
+    document.querySelector("#add-ingredient-subsection").addEventListener("click", () => {
+        addSubsection(formFields.ingredients, "Ingredients");
+    });
+    document.querySelector("#add-direction-subsection").addEventListener("click", () => {
+        addSubsection(formFields.directions, "Directions");
+    });
 
+    resetSubsectionForms();
     initialize();
 
     async function initialize() {
@@ -77,7 +81,6 @@ if (!hasConfiguration) {
 
     function updateSessionView() {
         const signedIn = currentUser !== null;
-        sessionActions.hidden = !signedIn;
         newRecipeButton.hidden = !signedIn;
         editPrompt.hidden = signedIn;
         if (!signedIn) {
@@ -85,20 +88,9 @@ if (!hasConfiguration) {
                 closeRecipeEditor();
             }
         }
-        recipeUser.hidden = !signedIn;
-        recipeUser.textContent = signedIn ? `Signed in as ${currentUser.email}` : "";
         statusMessage.textContent = signedIn
             ? "You can add or edit recipes while signed in."
             : "Recipes are available to everyone.";
-    }
-
-    async function signOut() {
-        const { error } = await supabase.auth.signOut();
-        if (error) {
-            statusMessage.textContent = `Could not sign out: ${error.message}`;
-            return;
-        }
-        statusMessage.textContent = "You are signed out.";
     }
 
     async function loadRecipes() {
@@ -107,7 +99,7 @@ if (!hasConfiguration) {
             .from(RECIPE_TABLE)
             .select(RECIPE_COLUMNS)
             .eq("bool_active", true)
-            .order("tmz_updated_at", { desc: true });
+            .order("tmz_updated_at", { ascending: false, nullsFirst: false });
 
         if (error) {
             recipeList.replaceChildren(makeMessageItem("Recipes could not be loaded."));
@@ -144,7 +136,7 @@ if (!hasConfiguration) {
             button.setAttribute("aria-pressed", String(recipe.uid_primary_key === selectedRecipeId));
             title.textContent = recipe.txt_title;
             chef.className = "recipe-list-note";
-            chef.textContent = recipe.txt_chef ? `Chef: ${recipe.txt_chef}` : "Secret or unknown chef";
+            chef.textContent = recipe.txt_chef ? `Chef: ${recipe.txt_chef}` : "Unknown";
             button.append(title, chef);
             button.addEventListener("click", () => {
                 selectedRecipeId = recipe.uid_primary_key;
@@ -214,8 +206,10 @@ if (!hasConfiguration) {
         );
 
         const directions = details.lastElementChild;
-        directions.append(makeHeading(4, "Notes:", "recipe-notes-title"));
-        directions.append(makeList(recipe.jsb_notes, "ul", "recipe-notes", "No notes added."));
+        if(recipe.servings) {
+            directions.append(makeHeading(4, "Notes:", "recipe-notes-title"));
+            directions.append(makeList(recipe.jsb_notes, "ul", "recipe-notes", "No notes added."));
+        }
         recipeCard.replaceChildren(header, details);
     }
 
@@ -227,6 +221,19 @@ if (!hasConfiguration) {
         }
 
         formStatus.textContent = "Saving recipe...";
+        const ingredients = readSubsections(formFields.ingredients);
+        const directions = readSubsections(formFields.directions);
+        if (!ingredients.some(({ items }) => items.length > 0)) {
+            formStatus.textContent = "Add at least one ingredient before saving.";
+            formFields.ingredients.querySelector("textarea").focus();
+            return;
+        }
+        if (!directions.some(({ items }) => items.length > 0)) {
+            formStatus.textContent = "Add at least one direction before saving.";
+            formFields.directions.querySelector("textarea").focus();
+            return;
+        }
+
         const selectedFile = formFields.photo.files[0];
         let photoPath = recipes.find((recipe) => recipe.uid_primary_key === formFields.id.value)?.txt_photo_path ?? null;
 
@@ -246,8 +253,8 @@ if (!hasConfiguration) {
                 txt_description: formFields.description.value.trim(),
                 txt_chef: formFields.chef.value.trim(),
                 txt_servings: formFields.servings.value.trim() || null,
-                jsb_ingredients: splitLines(formFields.ingredients.value),
-                jsb_directions: splitLines(formFields.directions.value),
+                jsb_ingredients: serializeSubsections(ingredients),
+                jsb_directions: serializeSubsections(directions),
                 jsb_notes: splitLines(formFields.notes.value),
                 txt_photo_path: photoPath,
             };
@@ -295,6 +302,7 @@ if (!hasConfiguration) {
     function startNewRecipe() {
         recipeForm.reset();
         formFields.id.value = "";
+        resetSubsectionForms();
         formStatus.textContent = "";
         document.querySelector("#editor-title").textContent = "Add a recipe";
         recipeEditor.showModal();
@@ -316,6 +324,7 @@ if (!hasConfiguration) {
     function resetRecipeForm() {
         recipeForm.reset();
         formFields.id.value = "";
+        resetSubsectionForms();
         formStatus.textContent = "";
     }
 
@@ -325,11 +334,78 @@ if (!hasConfiguration) {
         formFields.description.value = recipe.txt_description ?? "";
         formFields.chef.value = recipe.txt_chef ?? "";
         formFields.servings.value = recipe.txt_servings ?? "";
-        formFields.ingredients.value = joinLines(recipe.jsb_ingredients);
-        formFields.directions.value = joinLines(recipe.jsb_directions);
+        renderSubsections(formFields.ingredients, "Ingredients", parseSubsections(recipe.jsb_ingredients));
+        renderSubsections(formFields.directions, "Directions", parseSubsections(recipe.jsb_directions));
         formFields.notes.value = joinLines(recipe.jsb_notes);
         formFields.photo.value = "";
         document.querySelector("#editor-title").textContent = "Edit Recipe";
+    }
+
+    function resetSubsectionForms() {
+        renderSubsections(formFields.ingredients, "Ingredients", [{ title: "", items: [] }]);
+        renderSubsections(formFields.directions, "Directions", [{ title: "", items: [] }]);
+    }
+
+    function renderSubsections(container, sectionName, subsections) {
+        container.replaceChildren();
+        const entries = subsections.length > 0 ? subsections : [{ title: "", items: [] }];
+        entries.forEach((subsection) => addSubsection(container, sectionName, subsection));
+        updateSubsectionControls(container);
+    }
+
+    function addSubsection(container, sectionName, subsection = { title: "", items: [] }) {
+        const entry = document.createElement("div");
+        entry.className = "recipe-subsection-entry";
+        const heading = document.createElement("h4");
+        const titleLabel = document.createElement("label");
+        const titleInput = document.createElement("input");
+        const itemsLabel = document.createElement("label");
+        const itemsTextarea = document.createElement("textarea");
+        const removeButton = document.createElement("button");
+
+        titleInput.type = "text";
+        titleInput.className = "recipe-subsection-title";
+        titleInput.value = subsection.title;
+        titleLabel.append(document.createTextNode("Subsection title (optional)"), titleInput);
+
+        itemsTextarea.rows = 5;
+        itemsTextarea.className = "recipe-subsection-items";
+        itemsTextarea.value = subsection.items.join("\n");
+        itemsLabel.append(document.createTextNode(`${sectionName} (one item per line)`), itemsTextarea);
+
+        removeButton.type = "button";
+        removeButton.className = "button-secondary recipe-subsection-remove";
+        removeButton.textContent = "Remove subsection";
+        removeButton.addEventListener("click", () => {
+            entry.remove();
+            updateSubsectionControls(container);
+        });
+
+        entry.append(heading, titleLabel, itemsLabel, removeButton);
+        container.append(entry);
+        updateSubsectionControls(container, sectionName);
+    }
+
+    function updateSubsectionControls(container, sectionName = container.dataset.sectionName) {
+        if (sectionName) {
+            container.dataset.sectionName = sectionName;
+        }
+        const entries = [...container.querySelectorAll(".recipe-subsection-entry")];
+        entries.forEach((entry, index) => {
+            entry.querySelector("h4").textContent = `${container.dataset.sectionName} subsection ${index + 1}`;
+            entry.querySelector("textarea").setAttribute(
+                "aria-label",
+                `${container.dataset.sectionName} subsection ${index + 1} items`,
+            );
+            entry.querySelector(".recipe-subsection-remove").hidden = entries.length === 1;
+        });
+    }
+
+    function readSubsections(container) {
+        return [...container.querySelectorAll(".recipe-subsection-entry")].map((entry) => ({
+            title: entry.querySelector(".recipe-subsection-title").value.trim(),
+            items: splitLines(entry.querySelector(".recipe-subsection-items").value),
+        }));
     }
 }
 
@@ -337,7 +413,12 @@ function makeRecipeSection(title, items, listType, listClass = "") {
     const section = document.createElement("section");
     section.className = "recipe-section";
     section.append(makeHeading(3, title));
-    section.append(makeList(items, listType, listClass, "No items added."));
+    parseSubsections(items).forEach((subsection) => {
+        if (subsection.title) {
+            section.append(makeHeading(4, subsection.title, "recipe-subsection-heading"));
+        }
+        section.append(makeList(subsection.items, listType, listClass, "No items added."));
+    });
     return section;
 }
 
@@ -400,6 +481,41 @@ function makeMessageItem(text) {
 
 function splitLines(value) {
     return value.split(/\r?\n/).map((line) => line.trim()).filter(Boolean);
+}
+
+function serializeSubsections(subsections) {
+    return subsections.flatMap(({ title, items }) => [
+        ...(title ? [`${RECIPE_SUBSECTION_MARKER}${encodeURIComponent(title)}`] : []),
+        ...items,
+    ]);
+}
+
+function parseSubsections(value) {
+    const subsections = [{ title: "", items: [] }];
+    if (!Array.isArray(value)) {
+        return subsections;
+    }
+
+    value.forEach((item) => {
+        const text = String(item);
+        if (text.startsWith(RECIPE_SUBSECTION_MARKER)) {
+            try {
+                const title = decodeURIComponent(text.slice(RECIPE_SUBSECTION_MARKER.length));
+                if (title) {
+                    subsections.push({ title, items: [] });
+                    return;
+                }
+            } catch {
+                // Preserve malformed marker-like legacy values as ordinary list items.
+            }
+        }
+        subsections[subsections.length - 1].items.push(text);
+    });
+
+    const parsedSubsections = subsections.filter((subsection, index) => {
+        return index > 0 ? subsection.title || subsection.items.length > 0 : subsection.items.length > 0;
+    });
+    return parsedSubsections.length > 0 ? parsedSubsections : [{ title: "", items: [] }];
 }
 
 function joinLines(value) {

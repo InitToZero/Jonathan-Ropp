@@ -177,11 +177,6 @@
     margin-bottom: 8px;
 }
 
-.adventure-user {
-    margin-top: 6px !important;
-    font-size: 0.9rem;
-}
-
 .adventure-form-grid label {
     display: grid;
     gap: 8px;
@@ -246,8 +241,7 @@
 }
 
 .adventure-editor[hidden],
-.adventure-session-actions[hidden],
-.adventure-user[hidden] {
+.adventure-session-actions[hidden] {
     display: none;
 }
 

@@ -178,7 +178,7 @@ test("signed-in admin editing (manual when opted in)", async ({ page }) => {
     await expect(page.getByRole("heading", { name: adventureFixture.txt_title })).toBeVisible();
 
     await page.goto("/recipes.html");
-    await expect(page.getByRole("button", { name: "New recipe" })).toBeVisible();
+    await expect(page.getByRole("button", { name: "Add New Recipe" })).toBeVisible();
     await expect(page.getByRole("button", { name: `Edit ${recipeFixture.txt_title}` })).toBeVisible();
 
     if (pauseForManualTesting) {

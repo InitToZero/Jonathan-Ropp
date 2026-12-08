@@ -1,5 +1,5 @@
 ALTER TABLE public.tbl_recipes
-  ADD COLUMN txt_servings text;,
+  ADD COLUMN txt_servings text,
   ADD CONSTRAINT tblrecipes_txtservings_check
     CHECK (txt_servings IS NULL OR char_length(txt_servings) <= 30);
 

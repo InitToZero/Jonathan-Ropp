@@ -125,7 +125,7 @@ async function signInThroughSharedModal(page, path, email, isAdventureAuthor = f
     await dialog.getByLabel("Authorized Email Address").fill(email);
     await dialog.getByRole("button", { name: "Email me a sign-in link" }).click();
     await expect(dialog.getByRole("status")).toHaveText(
-        "If email is authorized, a sign-in link is on its way."
+        "If email is authorized, a sign-in link is on its way. The email will be from 'Supabase Auth'."
     );
     await dialog.getByRole("button", { name: "Close sign-in dialog" }).click();
 
@@ -151,7 +151,7 @@ test("navigation opens the authorized one-time sign-in modal", async ({ page }) 
     await dialog.getByRole("button", { name: "Email me a sign-in link" }).click();
 
     await expect(dialog.getByRole("status")).toHaveText(
-        "If email is authorized, a sign-in link is on its way."
+        "If email is authorized, a sign-in link is on its way. The email will be from 'Supabase Auth'."
     );
     const requests = await page.evaluate(() => window.__siteSignInTestState.requests);
     expect(requests).toHaveLength(1);
@@ -172,11 +172,29 @@ test("the shared account link offers sign out while signed in", async ({ page })
     });
     await page.goto("/about.html");
     const accountLink = page.locator(".main-navigation .site-sign-in-link");
+    const accountLabel = page.locator(".site-account-user");
+    const footer = page.locator(".site-footer");
 
     await expect(accountLink).toHaveText("Sign out");
-    await accountLink.click();
+    await expect(accountLabel).toHaveText("Signed in as: editor@example.com");
+    await expect(accountLabel).toBeVisible();
+    await expect(footer.getByRole("heading")).toHaveCount(3);
+    await expect(footer.getByRole("link", { name: "Sign in" })).toHaveCount(0);
 
+    await accountLink.click();
+    const signOutDialog = page.getByRole("dialog", { name: "Sign out?" });
+    await expect(signOutDialog).toBeVisible();
+    await expect(signOutDialog).toContainText("If you sign out, you will need to get another one-time sign-in link to access editing abilities.");
+    await signOutDialog.getByRole("button", { name: "Cancel" }).click();
+    await expect(signOutDialog).toBeHidden();
+    await expect(accountLink).toHaveText("Sign out");
+    expect(await page.evaluate(() => window.__siteSignInTestState.signOutCount)).toBe(0);
+
+    await accountLink.click();
+    await page.getByRole("dialog", { name: "Sign out?" })
+        .getByRole("button", { name: "Sign out" }).click();
     await expect(accountLink).toHaveText("Sign in");
+    await expect(accountLabel).toBeHidden();
     expect(await page.evaluate(() => window.__siteSignInTestState.signOutCount)).toBe(1);
 });
 
@@ -184,7 +202,9 @@ test("the shared sign-in grants recipe editing access", async ({ page }) => {
     await signInThroughSharedModal(page, "/recipes.html", "recipe-editor@example.com");
 
     await expect(page.locator("#new-recipe-button")).toBeVisible();
-    await page.getByRole("button", { name: "New recipe" }).click();
+    await expect(page.locator(".site-account-user")).toHaveText("Signed in as: recipe-editor@example.com");
+    await expect(page.locator(".recipe-user")).toHaveCount(0);
+    await page.getByRole("button", { name: "Add New Recipe" }).click();
     await expect(page.locator("#recipe-editor")).toBeVisible();
     await expect(page.getByRole("button", { name: "Cancel" })).toBeVisible();
     await page.getByLabel("Recipe name").fill("Test recipe");
@@ -192,8 +212,8 @@ test("the shared sign-in grants recipe editing access", async ({ page }) => {
     const servingsInput = page.getByLabel("Servings");
     await expect(servingsInput).toHaveAttribute("maxlength", "30");
     await servingsInput.fill("4-6");
-    await page.getByLabel("Ingredients").fill("1 cup flour");
-    await page.getByLabel("Directions").fill("Mix and bake.");
+    await page.locator("#recipe-ingredients-sections textarea").fill("1 cup flour");
+    await page.locator("#recipe-directions-sections textarea").fill("Mix and bake.");
     await page.getByRole("button", { name: "Save recipe" }).click();
     await expect(page.locator("#recipe-status")).toHaveText("Recipe saved.");
     await expect(page.locator("#recipe-editor")).toBeHidden();
@@ -204,16 +224,69 @@ test("the shared sign-in grants recipe editing access", async ({ page }) => {
 
 test("recipe servings can be left blank", async ({ page }) => {
     await signInThroughSharedModal(page, "/recipes.html", "recipe-editor@example.com");
-    await page.getByRole("button", { name: "New Recipe" }).click();
+    await page.getByRole("button", { name: "Add New Recipe" }).click();
     await page.getByLabel("Recipe Name").fill("Recipe without a serving count");
     await page.getByLabel("Recipe Description").fill("A recipe without a serving count.");
-    await page.getByLabel("Ingredients").fill("1 cup flour");
-    await page.getByLabel("Directions").fill("Mix and bake.");
+    await page.locator("#recipe-ingredients-sections textarea").fill("1 cup flour");
+    await page.locator("#recipe-directions-sections textarea").fill("Mix and bake.");
     await page.getByRole("button", { name: "Save Recipe" }).click();
 
     await expect(page.locator("#recipe-status")).toHaveText("Recipe saved.");
     await expect(page.locator(".recipe-meta dt", { hasText: "Servings:" })).toHaveCount(0);
     await expect(page.locator(".recipe-meta-item").first().locator("dt")).toHaveText("Chef:");
+});
+
+test("recipe ingredient and direction subsections round-trip in the existing arrays", async ({ page }) => {
+    await signInThroughSharedModal(page, "/recipes.html", "recipe-editor@example.com");
+    await page.getByRole("button", { name: "Add New Recipe" }).click();
+    await page.getByLabel("Recipe Name").fill("Layered casserole");
+    await page.getByLabel("Recipe Description").fill("A dish with a separate topping.");
+
+    const ingredients = page.locator("#recipe-ingredients-sections");
+    await ingredients.locator(".recipe-subsection-title").first().fill("Main filling");
+    await ingredients.locator(".recipe-subsection-items").first().fill("2 cups rice\n1 cup broth");
+    await page.getByRole("button", { name: "Add ingredients subsection" }).click();
+    await ingredients.locator(".recipe-subsection-title").nth(1).fill("Crispy topping");
+    await ingredients.locator(".recipe-subsection-items").nth(1).fill("1 cup breadcrumbs");
+
+    const directions = page.locator("#recipe-directions-sections");
+    await directions.locator(".recipe-subsection-title").first().fill("Main filling");
+    await directions.locator(".recipe-subsection-items").first().fill("Cook the rice.");
+    await page.getByRole("button", { name: "Add directions subsection" }).click();
+    await directions.locator(".recipe-subsection-title").nth(1).fill("Crispy topping");
+    await directions.locator(".recipe-subsection-items").nth(1).fill("Sprinkle breadcrumbs on top.");
+    await page.getByRole("button", { name: "Save Recipe" }).click();
+
+    await expect(page.locator("#recipe-status")).toHaveText("Recipe saved.");
+    const savedRecipe = await page.evaluate(() => window.__siteSignInTestState.recipes[0]);
+    expect(savedRecipe.jsb_ingredients).toEqual([
+        "__recipe_subsection_v1__:Main%20filling",
+        "2 cups rice",
+        "1 cup broth",
+        "__recipe_subsection_v1__:Crispy%20topping",
+        "1 cup breadcrumbs",
+    ]);
+    expect(savedRecipe.jsb_directions).toEqual([
+        "__recipe_subsection_v1__:Main%20filling",
+        "Cook the rice.",
+        "__recipe_subsection_v1__:Crispy%20topping",
+        "Sprinkle breadcrumbs on top.",
+    ]);
+    await expect(page.locator(".recipe-card .recipe-subsection-heading")).toHaveText([
+        "Main filling",
+        "Crispy topping",
+        "Main filling",
+        "Crispy topping",
+    ]);
+    await expect(page.getByText("1 cup breadcrumbs")).toBeVisible();
+    await expect(page.getByText("Sprinkle breadcrumbs on top.")).toBeVisible();
+
+    await page.getByRole("button", { name: "Edit Layered casserole" }).click();
+    await expect(ingredients.locator(".recipe-subsection-entry")).toHaveCount(2);
+    await expect(ingredients.locator(".recipe-subsection-title").nth(1)).toHaveValue("Crispy topping");
+    await expect(ingredients.locator(".recipe-subsection-items").nth(1)).toHaveValue("1 cup breadcrumbs");
+    await expect(directions.locator(".recipe-subsection-title").nth(1)).toHaveValue("Crispy topping");
+    await expect(directions.locator(".recipe-subsection-items").nth(1)).toHaveValue("Sprinkle breadcrumbs on top.");
 });
 
 test("editing a recipe opens its populated form and cancel discards changes", async ({ page }) => {
@@ -262,21 +335,26 @@ test("the shared sign-in grants adventure editing access to the authorized autho
     await signInThroughSharedModal(page, "/adventure-log.html", "adventure-author@example.com", true);
 
     await expect(page.locator("#adventure-edit-button")).toBeVisible();
+    await expect(page.locator(".site-account-user")).toHaveText("Signed in as: adventure-author@example.com");
+    await expect(page.locator(".adventure-user")).toHaveCount(0);
     await page.getByRole("button", { name: "Edit" }).click();
     await expect(page.locator("#adventure-editor")).toBeVisible();
 });
 
-test("footer sign-in link opens the same modal and navigation link aligns responsively", async ({ page }) => {
+test("footer omits account links and header account action aligns responsively", async ({ page }) => {
     await page.goto("/about.html");
     const header = page.locator(".main-navigation");
     const signInLink = header.getByRole("link", { name: "Sign in" });
+    const footer = page.locator(".site-footer");
+    await expect(footer.getByRole("heading")).toHaveCount(3);
+    await expect(footer.getByRole("link", { name: "Sign in" })).toHaveCount(0);
     const { headerRight, linkRight } = await header.evaluate((element) => ({
         headerRight: element.getBoundingClientRect().right,
         linkRight: element.querySelector(".site-sign-in-link").getBoundingClientRect().right,
     }));
     expect(headerRight - linkRight).toBeCloseTo(16, 0);
 
-    await page.locator(".site-footer").getByRole("link", { name: "Sign in" }).click();
+    await signInLink.click();
     await expect(page.getByRole("dialog", { name: "Sign in" })).toBeVisible();
     await expect(signInLink).toBeVisible();
 

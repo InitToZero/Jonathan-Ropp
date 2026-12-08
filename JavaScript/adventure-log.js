@@ -15,10 +15,8 @@ const PHOTO_EXTENSIONS = new Map([
 const statusMessage = document.querySelector("#adventure-status");
 const formStatus = document.querySelector("#adventure-form-status");
 const sessionActions = document.querySelector("#adventure-session-actions");
-const signOutButton = document.querySelector("#adventure-sign-out");
 const editButton = document.querySelector("#adventure-edit-button");
 const editPrompt = document.querySelector("#adventure-edit-prompt");
-const userMessage = document.querySelector("#adventure-user");
 const editor = document.querySelector("#adventure-editor");
 const postForm = document.querySelector("#adventure-form");
 const postList = document.querySelector("#adventure-list");
@@ -52,7 +50,6 @@ if (!hasConfiguration) {
     let isAdventureAuthor = false;
     let isEditorOpen = false;
 
-    signOutButton.addEventListener("click", signOut);
     editButton.addEventListener("click", toggleEditor);
     postForm.addEventListener("submit", savePost);
     newPostButton.addEventListener("click", startNewPost);
@@ -86,8 +83,6 @@ if (!hasConfiguration) {
         const signedIn = currentUser !== null;
         sessionActions.hidden = !signedIn;
         editPrompt.hidden = signedIn;
-        userMessage.hidden = !signedIn;
-        userMessage.textContent = signedIn ? `Signed in as ${currentUser.email}` : "";
         isAdventureAuthor = false;
         editButton.hidden = true;
         editor.hidden = true;
@@ -118,15 +113,6 @@ if (!hasConfiguration) {
         statusMessage.textContent = isAdventureAuthor
             ? "You can add and edit adventure stories."
             : "This account is not authorized to add or edit adventure stories.";
-    }
-
-    async function signOut() {
-        const { error } = await supabase.auth.signOut();
-        if (error) {
-            statusMessage.textContent = `Could not sign out: ${error.message}`;
-            return;
-        }
-        statusMessage.textContent = "You are signed out.";
     }
 
     async function loadPosts() {

@@ -10,7 +10,7 @@ const siteThemes = [
     { id: "ocean", label: "Ocean" },
     { id: "christmas", label: "Christmas" }
 ];
-const accountLinks = [];
+const headerAccountActions = [];
 let currentUser = null;
 let isSigningOut = false;
 const themeStorageKey = "site-theme";
@@ -28,15 +28,16 @@ function makeSignInLink(className = "") {
     link.textContent = "Sign in";
     link.className = className;
     link.dataset.siteSignInOpen = "";
-    accountLinks.push(link);
     return link;
 }
 
 function updateAccountLinks(user) {
     currentUser = user;
-    accountLinks.forEach((link) => {
+    headerAccountActions.forEach(({ link, userMessage }) => {
         link.href = user ? "#sign-out" : "#sign-in";
         link.textContent = user ? "Sign out" : "Sign in";
+        userMessage.hidden = !user;
+        userMessage.textContent = user ? `Signed in as: ${user.email}` : "";
     });
 }
 
@@ -81,7 +82,15 @@ document.querySelectorAll("[data-site-navigation]").forEach((navigation) => {
 });
 
 document.querySelectorAll(".main-navigation").forEach((navigationHeader) => {
-    navigationHeader.append(makeSignInLink("site-sign-in-link"));
+    const accountActions = document.createElement("div");
+    accountActions.className = "site-account-actions";
+    const userMessage = document.createElement("span");
+    userMessage.className = "site-account-user";
+    userMessage.hidden = true;
+    const accountLink = makeSignInLink("site-sign-in-link");
+    headerAccountActions.push({ link: accountLink, userMessage });
+    accountActions.append(userMessage, accountLink);
+    navigationHeader.append(accountActions);
 });
 
 const footerSections = [
@@ -98,12 +107,6 @@ const footerSections = [
         links: [
             { label: "Favorite Recipes", href: "recipes.html" },
             { label: "Adventure Log", href: "adventure-log.html" }
-        ]
-    },
-    {
-        heading: "Account",
-        links: [
-            { label: "Sign in", href: "#sign-in", className: "site-sign-in-link" }
         ]
     },
     {
@@ -170,7 +173,7 @@ dialogHeader.append(dialogTitle, closeButton);
 
 const dialogDescription = document.createElement("p");
 dialogDescription.id = "site-sign-in-description";
-dialogDescription.textContent = "Signing in will grant access to add/edit entries for certain forms. At this time, only users that Jonathan authorize can sign in. After talking to Jonathan, you can enter your email address to get a temporary sign-in link sent to you.";
+dialogDescription.textContent = "Signing in will grant access to add/edit entries for certain forms. At this time, only users that Jonathan has authorized can sign in. After talking to Jonathan, you can enter your email address to get a temporary sign-in link sent to you.";
 
 const signInForm = document.createElement("form");
 signInForm.className = "site-sign-in-form";
@@ -194,6 +197,35 @@ signInForm.append(emailLabel, emailInput, submitButton, signInStatus);
 signInDialog.append(dialogHeader, dialogDescription, signInForm);
 document.body.appendChild(signInDialog);
 
+const signOutDialog = document.createElement("dialog");
+signOutDialog.className = "site-sign-out-dialog";
+signOutDialog.setAttribute("aria-labelledby", "site-sign-out-title");
+signOutDialog.setAttribute("aria-describedby", "site-sign-out-description");
+const signOutTitle = document.createElement("h2");
+signOutTitle.id = "site-sign-out-title";
+signOutTitle.textContent = "Sign out?";
+const signOutDescription = document.createElement("p");
+signOutDescription.id = "site-sign-out-description";
+signOutDescription.textContent = "If you sign out, you will need to get another one-time sign-in link to access editing abilities.";
+const signOutStatus = document.createElement("p");
+signOutStatus.className = "site-sign-out-status";
+signOutStatus.setAttribute("role", "status");
+signOutStatus.setAttribute("aria-live", "polite");
+const signOutActions = document.createElement("div");
+signOutActions.className = "site-sign-out-actions";
+const confirmSignOutButton = document.createElement("button");
+confirmSignOutButton.type = "button";
+confirmSignOutButton.className = "site-sign-out-confirm";
+confirmSignOutButton.textContent = "Sign out";
+const cancelSignOutButton = document.createElement("button");
+cancelSignOutButton.type = "button";
+cancelSignOutButton.className = "site-sign-out-cancel";
+cancelSignOutButton.textContent = "Cancel";
+cancelSignOutButton.addEventListener("click", () => signOutDialog.close());
+signOutActions.append(confirmSignOutButton, cancelSignOutButton);
+signOutDialog.append(signOutTitle, signOutDescription, signOutStatus, signOutActions);
+document.body.appendChild(signOutDialog);
+
 const accountStatus = document.createElement("p");
 accountStatus.className = "visually-hidden";
 accountStatus.setAttribute("role", "status");
@@ -203,36 +235,46 @@ document.body.appendChild(accountStatus);
 document.querySelectorAll("[data-site-sign-in-open]").forEach((link) => {
     link.addEventListener("click", async (event) => {
         event.preventDefault();
-        if (currentUser) {
-            if (isSigningOut) {
-                return;
-            }
-
-            isSigningOut = true;
-            accountStatus.textContent = "Signing out...";
-            try {
-                const { getSupabaseClient } = await import("./supabase-client.js");
-                const supabase = getSupabaseClient();
-                if (!supabase) {
-                    throw new Error("Sign-out is unavailable, database not connected.");
-                }
-
-                const { error } = await supabase.auth.signOut();
-                if (error) {
-                    throw error;
-                }
-                accountStatus.textContent = "You have been signed out.";
-            } catch (error) {
-                accountStatus.textContent = `Could not sign out: ${error.message}`;
-            } finally {
-                isSigningOut = false;
-            }
+        if (currentUser && headerAccountActions.some((account) => account.link === link)) {
+            signOutStatus.textContent = "";
+            signOutDialog.showModal();
             return;
         }
 
         signInDialog.showModal();
         emailInput.focus();
     });
+});
+
+confirmSignOutButton.addEventListener("click", async () => {
+    if (isSigningOut) {
+        return;
+    }
+
+    isSigningOut = true;
+    confirmSignOutButton.disabled = true;
+    cancelSignOutButton.disabled = true;
+    signOutStatus.textContent = "Signing out...";
+    try {
+        const { getSupabaseClient } = await import("./supabase-client.js");
+        const supabase = getSupabaseClient();
+        if (!supabase) {
+            throw new Error("Sign-out is unavailable, database not connected.");
+        }
+
+        const { error } = await supabase.auth.signOut();
+        if (error) {
+            throw error;
+        }
+        signOutDialog.close();
+        accountStatus.textContent = "You have been signed out.";
+    } catch (error) {
+        signOutStatus.textContent = `Could not sign out: ${error.message}`;
+    } finally {
+        isSigningOut = false;
+        confirmSignOutButton.disabled = false;
+        cancelSignOutButton.disabled = false;
+    }
 });
 
 signInForm.addEventListener("submit", async (event) => {
@@ -258,7 +300,7 @@ signInForm.addEventListener("submit", async (event) => {
 
         signInStatus.textContent = error
             ? `Unable to send sign-in link to un-authorized email.`
-            : "If email is authorized, a sign-in link is on its way.";
+            : "If email is authorized, a sign-in link is on its way. The email will be from 'Supabase Auth'.";
     } catch (error) {
         signInStatus.textContent = `Error sending sign-in link: ${error.message}`;
     } finally {

@@ -19,20 +19,21 @@ for (const viewport of viewports) {
         });
         await expect(editor).toBeVisible();
 
-        const fields = await page.locator(".recipe-form-grid > label").evaluateAll((labels) => {
-            return labels.map((label) => {
-                const control = label.querySelector("input, textarea");
-                const labelBounds = label.getBoundingClientRect();
+        const fields = await page.locator(".recipe-form-grid > label, .recipe-form-grid > fieldset").evaluateAll((fields) => {
+            return fields.map((field) => {
+                const isFieldset = field instanceof HTMLFieldSetElement;
+                const control = isFieldset ? field : field.querySelector("input, textarea");
+                const fieldBounds = field.getBoundingClientRect();
                 const controlBounds = control.getBoundingClientRect();
 
                 return {
-                    label: label.textContent.trim(),
+                    label: isFieldset ? field.querySelector("legend").textContent : field.textContent.trim(),
                     left: controlBounds.left,
                     right: controlBounds.right,
                     top: controlBounds.top,
                     bottom: controlBounds.bottom,
-                    labelLeft: labelBounds.left,
-                    labelRight: labelBounds.right,
+                    labelLeft: fieldBounds.left,
+                    labelRight: fieldBounds.right,
                 };
             });
         });
@@ -58,3 +59,30 @@ for (const viewport of viewports) {
         }
     });
 }
+
+test("ingredient and direction fieldsets size to their own content", async ({ page }) => {
+    await page.setViewportSize({ width: 1280, height: 900 });
+    await page.route("https://**/*", (route) => route.abort());
+    await page.goto("/recipes.html");
+
+    const editor = page.locator("#recipe-editor");
+    await editor.evaluate((element) => element.showModal());
+    await page.locator("#recipe-ingredients-sections").evaluate((container) => {
+        for (let index = 0; index < 4; index += 1) {
+            const subsection = document.createElement("div");
+            subsection.className = "recipe-subsection-entry";
+            const heading = document.createElement("h4");
+            heading.textContent = `Ingredients subsection ${index + 1}`;
+            const textarea = document.createElement("textarea");
+            textarea.rows = 5;
+            subsection.append(heading, textarea);
+            container.append(subsection);
+        }
+    });
+
+    const fieldsetHeights = await page.locator(".recipe-subsections").evaluateAll((fieldsets) => {
+        return fieldsets.map((fieldset) => fieldset.getBoundingClientRect().height);
+    });
+
+    expect(fieldsetHeights[0]).toBeGreaterThan(fieldsetHeights[1]);
+});

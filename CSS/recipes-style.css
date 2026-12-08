@@ -60,11 +60,6 @@
     font-size: 1.2rem;
 }
 
-.recipe-user {
-    margin-top: 8px !important;
-    font-size: 0.9rem;
-}
-
 .recipe-form-grid label {
     display: grid;
     gap: 8px;
@@ -95,7 +90,6 @@
     outline-offset: 2px;
 }
 
-.recipe-session-actions button,
 .recipe-editor button,
 .recipe-new-button {
     padding: 10px 16px;
@@ -108,39 +102,20 @@
     cursor: pointer;
 }
 
-.recipe-session-actions button:hover,
 .recipe-editor button:hover,
 .recipe-new-button:hover {
     background-color: var(--link-hover-color);
 }
 
-.recipe-session-actions .button-secondary,
 .recipe-editor .button-secondary,
 .recipe-new-button.button-secondary {
     color: var(--link-color);
     background-color: var(--surface-background);
 }
 
-.recipe-session-actions .button-secondary:hover,
 .recipe-editor .button-secondary:hover,
 .recipe-new-button.button-secondary:hover {
     background-color: var(--soft-background);
-}
-
-.recipe-session-actions[hidden],
-.recipe-user[hidden] {
-    display: none;
-}
-
-.recipe-session-actions {
-    display: flex;
-    flex-shrink: 0;
-    align-items: center;
-    gap: 10px;
-}
-
-.recipe-session-actions[hidden] {
-    display: none;
 }
 
 .recipe-editor-heading {
@@ -169,6 +144,65 @@
 .recipe-form-grid label {
     min-width: 0;
     align-content: start;
+}
+
+.recipe-subsections {
+    display: grid;
+    align-self: start;
+    min-width: 0;
+    gap: 14px;
+    margin: 0;
+    padding: 14px;
+    border: 1px solid var(--surface-border);
+    border-radius: 8px;
+}
+
+.recipe-subsections legend {
+    padding: 0 6px;
+    color: var(--heading-color);
+    font-weight: 700;
+}
+
+.recipe-subsections > .form-hint {
+    margin: 0;
+}
+
+.recipe-subsection-list {
+    display: grid;
+    gap: 14px;
+}
+
+.recipe-subsection-entry {
+    display: grid;
+    min-width: 0;
+    gap: 10px;
+    padding-bottom: 14px;
+    border-bottom: 1px solid var(--surface-border);
+}
+
+.recipe-subsection-entry h4 {
+    margin: 0;
+    color: var(--muted-color);
+    font-size: 0.95rem;
+}
+
+.recipe-subsection-entry label {
+    display: grid;
+    min-width: 0;
+    gap: 6px;
+    color: var(--heading-color);
+    font-size: 0.9rem;
+    font-weight: 700;
+}
+
+.recipe-subsection-remove {
+    justify-self: start;
+}
+
+.recipe-subsection-heading {
+    margin: 18px 0 8px;
+    color: var(--heading-color);
+    font-size: 1rem;
 }
 
 .form-hint {

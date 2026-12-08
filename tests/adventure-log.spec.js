@@ -22,7 +22,8 @@ const supabaseSdkMock = `
 export function createClient() {
     const state = window.__adventureLogTestState;
     const auth = {
-        onAuthStateChange() {
+        onAuthStateChange(callback) {
+            queueMicrotask(() => callback("INITIAL_SESSION", state.session));
             return { data: { subscription: { unsubscribe() {} } } };
         },
         async getSession() {
@@ -121,7 +122,7 @@ test("the allowlisted author sees the editor after signing in", async ({ page })
         isAuthor: true,
     });
 
-    await expect(page.getByText("Signed in as author@example.com")).toBeVisible();
+    await expect(page.locator(".site-account-user")).toHaveText("Signed in as: author@example.com");
     await expect(page.locator("#adventure-edit-button")).toBeVisible();
     await expect(page.locator("#adventure-editor")).toBeHidden();
     await page.getByRole("button", { name: "Edit" }).click();
