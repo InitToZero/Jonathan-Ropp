@@ -106,6 +106,7 @@ const footerSections = [
         heading: "Projects",
         links: [
             { label: "Favorite Recipes", href: "recipes.html" },
+            { label: "Game Rules", href: "game-rules.html" },
             { label: "Adventure Log", href: "adventure-log.html" }
         ]
     },
@@ -225,6 +226,138 @@ cancelSignOutButton.addEventListener("click", () => signOutDialog.close());
 signOutActions.append(confirmSignOutButton, cancelSignOutButton);
 signOutDialog.append(signOutTitle, signOutDescription, signOutStatus, signOutActions);
 document.body.appendChild(signOutDialog);
+
+function enableDialogInteractions(dialog) {
+    if (dialog.dataset.siteDialogInteractions === "enabled") {
+        return;
+    }
+
+    const dragHandle = dialog.querySelector(
+        ".recipe-editor-heading, .game-dialog-heading, .site-sign-in-dialog-header, header, h2",
+    );
+    if (!dragHandle) {
+        return;
+    }
+
+    dialog.dataset.siteDialogInteractions = "enabled";
+    dragHandle.classList.add("site-dialog-drag-handle");
+    dragHandle.title = "Drag here to move this dialog";
+
+    dragHandle.addEventListener("pointerdown", (event) => {
+        if (event.button !== 0 || !dialog.open || !(event.target instanceof Element)) {
+            return;
+        }
+        if (event.target.closest("button, a, input, select, textarea, [contenteditable='true']")) {
+            return;
+        }
+
+        const bounds = dialog.getBoundingClientRect();
+        const viewport = window.visualViewport;
+        const viewportWidth = viewport?.width ?? window.innerWidth;
+        const viewportHeight = viewport?.height ?? window.innerHeight;
+        const viewportLeft = viewport?.offsetLeft ?? 0;
+        const viewportTop = viewport?.offsetTop ?? 0;
+        const pointerOffsetX = event.clientX - bounds.left;
+        const pointerOffsetY = event.clientY - bounds.top;
+        dialog.style.position = "fixed";
+        dialog.style.inset = "auto";
+        dialog.style.margin = "0";
+        dialog.style.transform = "none";
+        dialog.style.left = `${bounds.left}px`;
+        dialog.style.top = `${bounds.top}px`;
+        dragHandle.classList.add("is-dragging");
+        event.preventDefault();
+        dragHandle.setPointerCapture(event.pointerId);
+
+        function moveDialog(moveEvent) {
+            const minLeft = viewportLeft + 8;
+            const minTop = viewportTop + 8;
+            const maxLeft = Math.max(minLeft, viewportLeft + viewportWidth - bounds.width - 8);
+            const maxTop = Math.max(minTop, viewportTop + viewportHeight - bounds.height - 8);
+            const left = Math.min(maxLeft, Math.max(minLeft, moveEvent.clientX - pointerOffsetX));
+            const top = Math.min(maxTop, Math.max(minTop, moveEvent.clientY - pointerOffsetY));
+            dialog.style.left = `${left}px`;
+            dialog.style.top = `${top}px`;
+        }
+
+        function stopDragging() {
+            dragHandle.classList.remove("is-dragging");
+            dragHandle.removeEventListener("pointermove", moveDialog);
+            dragHandle.removeEventListener("pointerup", stopDragging);
+            dragHandle.removeEventListener("pointercancel", stopDragging);
+        }
+
+        dragHandle.addEventListener("pointermove", moveDialog);
+        dragHandle.addEventListener("pointerup", stopDragging);
+        dragHandle.addEventListener("pointercancel", stopDragging);
+    });
+}
+
+function fitDialogToViewport(dialog) {
+    if (!dialog.open) {
+        return;
+    }
+
+    const viewport = window.visualViewport;
+    const viewportWidth = viewport?.width ?? window.innerWidth;
+    const viewportHeight = viewport?.height ?? window.innerHeight;
+    const viewportLeft = viewport?.offsetLeft ?? 0;
+    const viewportTop = viewport?.offsetTop ?? 0;
+    const availableWidth = Math.max(1, viewportWidth - 32);
+    const availableHeight = Math.max(1, viewportHeight - 32);
+    dialog.style.minWidth = `${Math.min(280, availableWidth)}px`;
+    dialog.style.minHeight = `${Math.min(140, availableHeight)}px`;
+    dialog.style.maxWidth = `${availableWidth}px`;
+    dialog.style.maxHeight = `${availableHeight}px`;
+
+    const bounds = dialog.getBoundingClientRect();
+    const minLeft = viewportLeft + 8;
+    const minTop = viewportTop + 8;
+    const maxLeft = Math.max(minLeft, viewportLeft + viewportWidth - bounds.width - 8);
+    const maxTop = Math.max(minTop, viewportTop + viewportHeight - bounds.height - 8);
+    dialog.style.position = "fixed";
+    dialog.style.inset = "auto";
+    dialog.style.margin = "0";
+    dialog.style.transform = "none";
+    dialog.style.left = `${Math.min(maxLeft, Math.max(minLeft, bounds.left))}px`;
+    dialog.style.top = `${Math.min(maxTop, Math.max(minTop, bounds.top))}px`;
+}
+
+function fitOpenDialogsToViewport() {
+    document.querySelectorAll("dialog[open]").forEach(fitDialogToViewport);
+}
+
+document.querySelectorAll("dialog").forEach((dialog) => {
+    enableDialogInteractions(dialog);
+    fitDialogToViewport(dialog);
+});
+const dialogObserver = new MutationObserver((mutations) => {
+    mutations.forEach((mutation) => {
+        if (mutation.type === "attributes" && mutation.target instanceof HTMLDialogElement) {
+            fitDialogToViewport(mutation.target);
+        }
+        mutation.addedNodes.forEach((node) => {
+            if (node instanceof HTMLDialogElement) {
+                enableDialogInteractions(node);
+                fitDialogToViewport(node);
+            } else if (node instanceof Element) {
+                node.querySelectorAll("dialog").forEach((dialog) => {
+                    enableDialogInteractions(dialog);
+                    fitDialogToViewport(dialog);
+                });
+            }
+        });
+    });
+});
+dialogObserver.observe(document.body, {
+    attributes: true,
+    attributeFilter: ["open"],
+    childList: true,
+    subtree: true,
+});
+
+window.addEventListener("resize", fitOpenDialogsToViewport, { passive: true });
+window.visualViewport?.addEventListener("resize", fitOpenDialogsToViewport, { passive: true });
 
 const accountStatus = document.createElement("p");
 accountStatus.className = "visually-hidden";

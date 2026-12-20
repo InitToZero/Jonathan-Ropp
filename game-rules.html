@@ -1,0 +1,96 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Game Rules | Jonathan Ropp</title>
+    <link rel="stylesheet" href="CSS/global-style.css">
+    <link rel="stylesheet" href="CSS/game-rules-style.css">
+    <script type="module" src="JavaScript/headers.js"></script>
+    <script type="module" src="JavaScript/game-rules.js"></script>
+</head>
+<body>
+    <header class="site-header" data-site-header></header>
+    <header class="main-navigation">
+        <nav aria-label="Main navigation" data-site-navigation></nav>
+    </header>
+    <main class="main game-rules-main">
+        <section class="game-library-heading" aria-labelledby="game-rules-title">
+            <p class="eyebrow">Get ready for game night!</p>
+            <h2 id="game-rules-title">Game Rules</h2>
+            <p>Learn how to play a new game with this collection of rules.</p>
+            <p id="game-rules-status" class="visually-hidden" role="status" aria-live="polite">Connecting to the game collection...</p>
+            <button class="game-new-button" id="new-game-button" type="button" hidden>Add a game</button>
+        </section>
+
+        <section class="game-library" aria-label="Available games">
+            <div class="game-grid" id="game-grid" aria-live="polite">
+                <p class="game-grid-message">Loading games...</p>
+            </div>
+        </section>
+
+        <dialog class="game-dialog game-detail-dialog" id="game-detail-dialog" aria-labelledby="game-detail-title">
+            <header class="game-dialog-heading">
+                <p class="eyebrow">How to play</p>
+                <button class="game-close-button" id="close-game-detail" type="button" aria-label="Close game rules">X</button>
+            </header>
+            <h2 id="game-detail-title"></h2>
+            <p class="game-detail-description" id="game-detail-description"></p>
+            <dl class="game-detail-meta" id="game-detail-meta"></dl>
+            <section class="game-detail-section" aria-labelledby="game-materials-title">
+                <h3 id="game-materials-title">Materials</h3>
+                <ul id="game-detail-materials"></ul>
+            </section>
+            <section class="game-detail-section" aria-labelledby="game-rules-list-title">
+                <h3 id="game-rules-list-title">Rules</h3>
+                <ol id="game-detail-rules"></ol>
+            </section>
+            <div class="game-detail-actions">
+                <button id="edit-game-button" type="button" hidden>Edit game</button>
+            </div>
+        </dialog>
+
+        <dialog class="game-dialog game-editor-dialog" id="game-editor-dialog" aria-labelledby="game-editor-title">
+            <header class="game-dialog-heading">
+                <p class="eyebrow">Game library</p>
+                <button class="game-close-button" id="close-game-editor" type="button" aria-label="Close game editor">X</button>
+            </header>
+            <h2 id="game-editor-title">Add a game</h2>
+            <form id="game-form">
+                <input id="game-id" name="id" type="hidden">
+                <div class="game-form-grid">
+                    <label>
+                        Game title
+                        <input id="game-title" name="title" type="text" maxlength="160" required>
+                    </label>
+                    <label>
+                        Number of players
+                        <input id="game-players" name="players" type="text" maxlength="80" placeholder="e.g. 2-6 players" required>
+                    </label>
+                    <label>
+                        Estimated game time
+                        <input id="game-time" name="time" type="text" maxlength="80" placeholder="e.g. 30 minutes" required>
+                    </label>
+                    <label>
+                        Short description <span class="game-form-hint">Optional</span>
+                        <textarea id="game-description" name="description" rows="3"></textarea>
+                    </label>
+                    <label>
+                        Materials <span class="game-form-hint">Optional; one item per line</span>
+                        <textarea id="game-materials" name="materials" rows="4"></textarea>
+                    </label>
+                    <label>
+                        Rules <span class="game-form-hint">One step per line</span>
+                        <textarea id="game-rules" name="rules" rows="8" required></textarea>
+                    </label>
+                </div>
+                <div class="game-form-actions">
+                    <button type="submit">Save game</button>
+                    <button class="game-secondary-button" id="cancel-game-editor" type="button">Cancel</button>
+                    <p id="game-form-status" role="status" aria-live="polite"></p>
+                </div>
+            </form>
+        </dialog>
+    </main>
+</body>
+</html>

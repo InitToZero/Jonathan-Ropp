@@ -146,6 +146,17 @@ test("navigation opens the authorized one-time sign-in modal", async ({ page }) 
 
     const dialog = page.getByRole("dialog", { name: "Sign in" });
     await expect(dialog).toBeVisible();
+    await expect(dialog).toHaveCSS("resize", "both");
+    const initialBounds = await dialog.boundingBox();
+    const dragHandle = await dialog.locator(".site-sign-in-dialog-header").boundingBox();
+    await page.mouse.move(dragHandle.x + 16, dragHandle.y + dragHandle.height / 2);
+    await page.mouse.down();
+    await page.mouse.move(dragHandle.x + 56, dragHandle.y + dragHandle.height / 2 + 30, { steps: 4 });
+    await page.mouse.up();
+    const movedBounds = await dialog.boundingBox();
+    expect(movedBounds.x).toBeGreaterThan(initialBounds.x + 20);
+    expect(movedBounds.y).toBeGreaterThan(initialBounds.y + 20);
+
     await expect(dialog.locator("#site-sign-in-description")).toContainText("temporary sign-in link");
     await dialog.getByLabel("Authorized Email Address").fill("  editor@example.com  ");
     await dialog.getByRole("button", { name: "Email me a sign-in link" }).click();

@@ -21,6 +21,7 @@ test("the shared site title links to About on every page", async ({ page }) => {
         "/personal-projects.html",
         "/professional.html",
         "/recipes.html",
+        "/game-rules.html",
     ];
 
     for (const path of pages) {
