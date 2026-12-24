@@ -240,11 +240,14 @@ test("recipe servings can be left blank", async ({ page }) => {
     await page.getByLabel("Recipe Description").fill("A recipe without a serving count.");
     await page.locator("#recipe-ingredients-sections textarea").fill("1 cup flour");
     await page.locator("#recipe-directions-sections textarea").fill("Mix and bake.");
+    await page.getByLabel("Notes").fill("Bake until golden.");
     await page.getByRole("button", { name: "Save Recipe" }).click();
 
     await expect(page.locator("#recipe-status")).toHaveText("Recipe saved.");
     await expect(page.locator(".recipe-meta dt", { hasText: "Servings:" })).toHaveCount(0);
     await expect(page.locator(".recipe-meta-item").first().locator("dt")).toHaveText("Chef:");
+    await expect(page.getByRole("heading", { name: "Notes:" })).toBeVisible();
+    await expect(page.locator(".recipe-notes")).toHaveText("Bake until golden.");
 });
 
 test("recipe ingredient and direction subsections round-trip in the existing arrays", async ({ page }) => {

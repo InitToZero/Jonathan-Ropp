@@ -206,10 +206,8 @@ if (!hasConfiguration) {
         );
 
         const directions = details.lastElementChild;
-        if(recipe.servings) {
-            directions.append(makeHeading(4, "Notes:", "recipe-notes-title"));
-            directions.append(makeList(recipe.jsb_notes, "ul", "recipe-notes", "No notes added."));
-        }
+        directions.append(makeHeading(4, "Notes:", "recipe-notes-title"));
+        directions.append(makeList(recipe.jsb_notes, "ul", "recipe-notes", "No notes added."));
         recipeCard.replaceChildren(header, details);
     }
 

@@ -93,6 +93,11 @@ test("game cards fill a three-column library and open the complete rules", async
     await expect(cards.first()).toContainText("Crazy Eights");
     await expect(cards.first()).toContainText("2-7");
     await expect(cards.first()).toContainText("15 minutes");
+    const cardBounds = await cards.first().boundingBox();
+    const titleBounds = await cards.first().locator(".game-card-title").boundingBox();
+    const metadataBounds = await cards.first().locator(".game-card-meta").boundingBox();
+    expect(metadataBounds.y - (titleBounds.y + titleBounds.height)).toBeLessThanOrEqual(12);
+    expect(cardBounds.y + cardBounds.height - (metadataBounds.y + metadataBounds.height)).toBeLessThanOrEqual(24);
     const columnCount = await page.locator("#game-grid").evaluate((grid) =>
         getComputedStyle(grid).gridTemplateColumns.split(" ").length
     );
@@ -223,6 +228,9 @@ test("the game card grid adapts to narrow screens and has a project-page link", 
         getComputedStyle(grid).gridTemplateColumns.split(" ").length
     );
     expect(columnCount).toBe(1);
+    const cardBounds = await page.locator(".game-card").first().boundingBox();
+    const metadataBounds = await page.locator(".game-card-meta").first().boundingBox();
+    expect(cardBounds.y + cardBounds.height - (metadataBounds.y + metadataBounds.height)).toBeLessThanOrEqual(24);
     const pageWidths = await page.evaluate(() => ({
         document: document.documentElement.scrollWidth,
         viewport: document.documentElement.clientWidth,
