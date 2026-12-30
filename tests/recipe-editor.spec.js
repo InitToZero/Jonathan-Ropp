@@ -1,4 +1,5 @@
 import { expect, test } from "@playwright/test";
+import { routeQuillAssets } from "./quill-assets.js";
 
 const viewports = [
     { name: "desktop", width: 1280, height: 900 },
@@ -9,6 +10,7 @@ for (const viewport of viewports) {
     test(`recipe editor fields do not overlap on ${viewport.name}`, async ({ page }) => {
         await page.setViewportSize({ width: viewport.width, height: viewport.height });
         await page.route("https://**/*", (route) => route.abort());
+        await routeQuillAssets(page);
         await page.goto("/recipes.html");
 
         const editor = page.locator("#recipe-editor");
@@ -63,24 +65,25 @@ for (const viewport of viewports) {
 test("ingredient and direction fieldsets size to their own content", async ({ page }) => {
     await page.setViewportSize({ width: 1280, height: 900 });
     await page.route("https://**/*", (route) => route.abort());
+    await routeQuillAssets(page);
     await page.goto("/recipes.html");
 
     const editor = page.locator("#recipe-editor");
     await editor.evaluate((element) => element.showModal());
-    await page.locator("#recipe-ingredients-sections").evaluate((container) => {
+    await page.locator("#recipe-ingredients-editor").evaluate((container) => {
         for (let index = 0; index < 4; index += 1) {
-            const subsection = document.createElement("div");
-            subsection.className = "recipe-subsection-entry";
-            const heading = document.createElement("h4");
-            heading.textContent = `Ingredients subsection ${index + 1}`;
-            const textarea = document.createElement("textarea");
-            textarea.rows = 5;
-            subsection.append(heading, textarea);
-            container.append(subsection);
+            const paragraph = document.createElement("p");
+            paragraph.textContent = `Ingredient paragraph ${index + 1}`;
+            container.append(paragraph);
         }
     });
+    await page.locator("#recipe-directions-editor").evaluate((container) => {
+        const paragraph = document.createElement("p");
+        paragraph.textContent = "One direction paragraph.";
+        container.append(paragraph);
+    });
 
-    const fieldsetHeights = await page.locator(".recipe-subsections").evaluateAll((fieldsets) => {
+    const fieldsetHeights = await page.locator(".recipe-rich-fieldset").evaluateAll((fieldsets) => {
         return fieldsets.map((fieldset) => fieldset.getBoundingClientRect().height);
     });
 

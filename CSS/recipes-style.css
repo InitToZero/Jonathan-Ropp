@@ -146,7 +146,7 @@
     align-content: start;
 }
 
-.recipe-subsections {
+.recipe-rich-fieldset {
     display: grid;
     align-self: start;
     min-width: 0;
@@ -157,52 +157,40 @@
     border-radius: 8px;
 }
 
-.recipe-subsections legend {
+.recipe-rich-fieldset legend {
     padding: 0 6px;
     color: var(--heading-color);
     font-weight: 700;
 }
 
-.recipe-subsections > .form-hint {
+.recipe-rich-fieldset > .form-hint {
     margin: 0;
 }
 
-.recipe-subsection-list {
-    display: grid;
-    gap: 14px;
+.recipe-rich-fieldset .ql-toolbar.ql-snow {
+    padding: 8px;
+    background-color: var(--surface-background);
+    border-color: var(--input-border);
+    border-radius: 6px 6px 0 0;
 }
 
-.recipe-subsection-entry {
-    display: grid;
-    min-width: 0;
-    gap: 10px;
-    padding-bottom: 14px;
-    border-bottom: 1px solid var(--surface-border);
+.recipe-rich-fieldset .ql-container.ql-snow {
+    min-height: 140px;
+    color: var(--text-color);
+    background-color: var(--surface-background);
+    border-color: var(--input-border);
+    border-radius: 0 0 6px 6px;
+    font: inherit;
 }
 
-.recipe-subsection-entry h4 {
-    margin: 0;
-    color: var(--muted-color);
-    font-size: 0.95rem;
+.recipe-rich-fieldset .ql-editor {
+    min-height: 140px;
+    line-height: 1.5;
 }
 
-.recipe-subsection-entry label {
-    display: grid;
-    min-width: 0;
-    gap: 6px;
-    color: var(--heading-color);
-    font-size: 0.9rem;
-    font-weight: 700;
-}
-
-.recipe-subsection-remove {
-    justify-self: start;
-}
-
-.recipe-subsection-heading {
-    margin: 18px 0 8px;
-    color: var(--heading-color);
-    font-size: 1rem;
+.recipe-rich-fieldset .ql-container:focus-within {
+    outline: 2px solid var(--link-color);
+    outline-offset: 2px;
 }
 
 .form-hint {
@@ -405,35 +393,45 @@
     padding-top: 24px;
 }
 
-.ingredients-list {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    column-gap: 32px;
-}
-
 .recipe-section h3 {
     margin: 0 0 14px;
     color: var(--heading-color);
     font-size: 1.2rem;
 }
 
-.recipe-section ul,
-.recipe-section ol {
-    display: grid;
-    gap: 10px;
-    margin: 0;
-    padding-left: 22px;
+.recipe-rich-content.ql-container.ql-snow {
+    border: 0;
+    font: inherit;
+}
+
+.recipe-rich-content .ql-editor {
+    min-height: 0;
+    padding: 0;
+    overflow-y: visible;
     color: var(--muted-color);
     line-height: 1.55;
 }
 
-.recipe-notes-title {
+.recipe-rich-content .ql-editor p {
+    margin: 0 0 10px;
+}
+
+.recipe-rich-content .ql-editor h4 {
     margin: 22px 0 10px;
     color: var(--heading-color);
     font-size: 1rem;
 }
 
-.recipe-notes {
-    list-style: disc;
+.recipe-rich-content .ql-editor > :last-child {
+    margin-bottom: 0;
+}
+
+.recipe-rich-content .ql-editor ol,
+.recipe-rich-content .ql-editor ul {
+    display: grid;
+    gap: 10px;
+    margin: 0;
+    padding-left: 22px;
 }
 
 @media (max-width: 760px) {

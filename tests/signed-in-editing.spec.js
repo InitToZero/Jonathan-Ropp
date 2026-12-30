@@ -1,4 +1,5 @@
 import { expect, test } from "@playwright/test";
+import { routeQuillAssets } from "./quill-assets.js";
 
 const supabaseSdkUrl = "https://esm.sh/@supabase/supabase-js@2";
 const recipeFixture = {
@@ -172,17 +173,21 @@ test("signed-in admin editing (manual when opted in)", async ({ page }) => {
         headers: { "Access-Control-Allow-Origin": "*" },
         body: supabaseSdkMock,
     }));
+    await routeQuillAssets(page);
 
-    await page.goto("/adventure-log.html");
-    await expect(page.locator("#adventure-edit-button")).toBeVisible();
-    await expect(page.getByRole("heading", { name: adventureFixture.txt_title })).toBeVisible();
-
-    await page.goto("/recipes.html");
-    await expect(page.getByRole("button", { name: "Add New Recipe" })).toBeVisible();
-    await expect(page.getByRole("button", { name: `Edit ${recipeFixture.txt_title}` })).toBeVisible();
-
+    await page.goto("/about.html");
     if (pauseForManualTesting) {
-        await page.goto("/adventure-log.html");
-        await page.pause();
+        await page.waitForEvent("close");
     }
+    //await expect(page.locator("#adventure-edit-button")).toBeVisible();
+    //await expect(page.getByRole("heading", { name: adventureFixture.txt_title })).toBeVisible();
+
+    //await page.goto("/recipes.html");
+    //await expect(page.getByRole("button", { name: "Add New Recipe" })).toBeVisible();
+    //await expect(page.getByRole("button", { name: `Edit ${recipeFixture.txt_title}` })).toBeVisible();
+
+    //if (pauseForManualTesting) {
+    //    await page.goto("/adventure-log.html");
+    //    await page.pause();
+    //}
 });

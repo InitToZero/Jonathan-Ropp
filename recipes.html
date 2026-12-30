@@ -6,6 +6,8 @@
     <title>Family Recipes | Jonathan Ropp</title>
     <link rel="stylesheet" href="CSS/global-style.css">
     <link rel="stylesheet" href="CSS/recipes-style.css">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/quill@2.0.2/dist/quill.snow.css">
+    <script src="https://cdn.jsdelivr.net/npm/quill@2.0.2/dist/quill.js"></script>
     <script type="module" src="JavaScript/headers.js"></script>
     <script type="module" src="JavaScript/recipes.js"></script>
 </head>
@@ -68,17 +70,13 @@
                         Recipe Description
                         <textarea id="recipe-description" name="description" rows="3" required></textarea>
                     </label>
-                    <fieldset class="recipe-subsections" id="recipe-ingredients-fieldset">
+                    <fieldset class="recipe-rich-fieldset" id="recipe-ingredients-fieldset">
                         <legend>Ingredients</legend>
-                        <p class="form-hint">Add a title to group ingredients; leave it blank for an unsectioned list.</p>
-                        <div class="recipe-subsection-list" id="recipe-ingredients-sections"></div>
-                        <button class="button-secondary" id="add-ingredient-subsection" type="button">Add ingredients subsection</button>
+                        <div id="recipe-ingredients-editor"></div>
                     </fieldset>
-                    <fieldset class="recipe-subsections" id="recipe-directions-fieldset">
+                    <fieldset class="recipe-rich-fieldset" id="recipe-directions-fieldset">
                         <legend>Directions</legend>
-                        <p class="form-hint">Add a title to group steps; leave it blank for unsectioned directions.</p>
-                        <div class="recipe-subsection-list" id="recipe-directions-sections"></div>
-                        <button class="button-secondary" id="add-direction-subsection" type="button">Add directions subsection</button>
+                        <div id="recipe-directions-editor"></div>
                     </fieldset>
                     <label>
                         Notes <span class="form-hint">Optional; one note per line</span>

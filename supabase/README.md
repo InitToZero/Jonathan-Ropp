@@ -23,6 +23,8 @@ Before relying on the migration, confirm it includes the `tbl_recipes` table, it
 
 Create a new migration for each database change, review the SQL, test it against a local Supabase database when possible, and only then push it to the linked project:
 
+The recipe rich-text migration allows ingredients and directions to be stored as Quill Delta JSON while continuing to accept existing JSON arrays. Apply pending migrations before saving recipes with the new editor.
+
 ```powershell
 supabase migration new describe_the_change
 supabase start

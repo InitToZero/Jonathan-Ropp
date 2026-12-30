@@ -1,4 +1,5 @@
 import { expect, test } from "@playwright/test";
+import { routeQuillAssets } from "./quill-assets.js";
 
 const supabaseSdkUrl = "https://esm.sh/@supabase/supabase-js@2";
 const supabaseSdkMock = `
@@ -112,6 +113,7 @@ test.beforeEach(async ({ page }) => {
         headers: { "Access-Control-Allow-Origin": "*" },
         body: supabaseSdkMock,
     }));
+    await routeQuillAssets(page);
 });
 
 async function signInThroughSharedModal(page, path, email, isAdventureAuthor = false) {
@@ -223,8 +225,8 @@ test("the shared sign-in grants recipe editing access", async ({ page }) => {
     const servingsInput = page.getByLabel("Servings");
     await expect(servingsInput).toHaveAttribute("maxlength", "30");
     await servingsInput.fill("4-6");
-    await page.locator("#recipe-ingredients-sections textarea").fill("1 cup flour");
-    await page.locator("#recipe-directions-sections textarea").fill("Mix and bake.");
+    await page.locator("#recipe-ingredients-editor .ql-editor").fill("1 cup flour");
+    await page.locator("#recipe-directions-editor .ql-editor").fill("Mix and bake.");
     await page.getByRole("button", { name: "Save recipe" }).click();
     await expect(page.locator("#recipe-status")).toHaveText("Recipe saved.");
     await expect(page.locator("#recipe-editor")).toBeHidden();
@@ -238,69 +240,64 @@ test("recipe servings can be left blank", async ({ page }) => {
     await page.getByRole("button", { name: "Add New Recipe" }).click();
     await page.getByLabel("Recipe Name").fill("Recipe without a serving count");
     await page.getByLabel("Recipe Description").fill("A recipe without a serving count.");
-    await page.locator("#recipe-ingredients-sections textarea").fill("1 cup flour");
-    await page.locator("#recipe-directions-sections textarea").fill("Mix and bake.");
+    await page.locator("#recipe-ingredients-editor .ql-editor").fill("1 cup flour");
+    await page.locator("#recipe-directions-editor .ql-editor").fill("Mix and bake.");
     await page.getByLabel("Notes").fill("Bake until golden.");
     await page.getByRole("button", { name: "Save Recipe" }).click();
 
     await expect(page.locator("#recipe-status")).toHaveText("Recipe saved.");
     await expect(page.locator(".recipe-meta dt", { hasText: "Servings:" })).toHaveCount(0);
     await expect(page.locator(".recipe-meta-item").first().locator("dt")).toHaveText("Chef:");
-    await expect(page.getByRole("heading", { name: "Notes:" })).toBeVisible();
-    await expect(page.locator(".recipe-notes")).toHaveText("Bake until golden.");
+    const directions = page.locator(".recipe-section").nth(1).locator(".ql-editor");
+    await expect(directions.getByRole("heading", { name: "Notes:" })).toBeVisible();
+    await expect(directions.locator("li").last()).toHaveText("Bake until golden.");
 });
 
-test("recipe ingredient and direction subsections round-trip in the existing arrays", async ({ page }) => {
+test("recipe ingredient and direction editors reject empty content", async ({ page }) => {
+    await signInThroughSharedModal(page, "/recipes.html", "recipe-editor@example.com");
+    await page.getByRole("button", { name: "Add New Recipe" }).click();
+    await page.getByLabel("Recipe Name").fill("Recipe without rich text");
+    await page.getByLabel("Recipe Description").fill("A recipe that needs ingredients and directions.");
+
+    await page.getByRole("button", { name: "Save Recipe" }).click();
+    await expect(page.locator("#form-status")).toHaveText("Add at least one ingredient before saving.");
+
+    await page.locator("#recipe-ingredients-editor .ql-editor").fill("1 cup flour");
+    await page.getByRole("button", { name: "Save Recipe" }).click();
+    await expect(page.locator("#form-status")).toHaveText("Add at least one direction before saving.");
+});
+
+test("recipe ingredient and direction formatting round-trips as Quill Delta", async ({ page }) => {
     await signInThroughSharedModal(page, "/recipes.html", "recipe-editor@example.com");
     await page.getByRole("button", { name: "Add New Recipe" }).click();
     await page.getByLabel("Recipe Name").fill("Layered casserole");
-    await page.getByLabel("Recipe Description").fill("A dish with a separate topping.");
+    await page.getByLabel("Recipe Description").fill("A dish with separately formatted ingredients and directions.");
 
-    const ingredients = page.locator("#recipe-ingredients-sections");
-    await ingredients.locator(".recipe-subsection-title").first().fill("Main filling");
-    await ingredients.locator(".recipe-subsection-items").first().fill("2 cups rice\n1 cup broth");
-    await page.getByRole("button", { name: "Add ingredients subsection" }).click();
-    await ingredients.locator(".recipe-subsection-title").nth(1).fill("Crispy topping");
-    await ingredients.locator(".recipe-subsection-items").nth(1).fill("1 cup breadcrumbs");
+    const ingredients = page.locator("#recipe-ingredients-editor .ql-editor");
+    await ingredients.fill("2 cups rice\n1 cup broth");
+    await ingredients.press("Control+A");
+    await page.locator("#recipe-ingredients-fieldset .ql-toolbar .ql-bold").click();
+    await page.locator('#recipe-ingredients-fieldset .ql-toolbar .ql-list[value="bullet"]').click();
 
-    const directions = page.locator("#recipe-directions-sections");
-    await directions.locator(".recipe-subsection-title").first().fill("Main filling");
-    await directions.locator(".recipe-subsection-items").first().fill("Cook the rice.");
-    await page.getByRole("button", { name: "Add directions subsection" }).click();
-    await directions.locator(".recipe-subsection-title").nth(1).fill("Crispy topping");
-    await directions.locator(".recipe-subsection-items").nth(1).fill("Sprinkle breadcrumbs on top.");
+    const directions = page.locator("#recipe-directions-editor .ql-editor");
+    await directions.fill("Cook the rice.\nSprinkle breadcrumbs on top.");
+    await directions.press("Control+A");
+    await page.locator('#recipe-directions-fieldset .ql-toolbar .ql-list[value="ordered"]').click();
     await page.getByRole("button", { name: "Save Recipe" }).click();
 
     await expect(page.locator("#recipe-status")).toHaveText("Recipe saved.");
     const savedRecipe = await page.evaluate(() => window.__siteSignInTestState.recipes[0]);
-    expect(savedRecipe.jsb_ingredients).toEqual([
-        "__recipe_subsection_v1__:Main%20filling",
-        "2 cups rice",
-        "1 cup broth",
-        "__recipe_subsection_v1__:Crispy%20topping",
-        "1 cup breadcrumbs",
-    ]);
-    expect(savedRecipe.jsb_directions).toEqual([
-        "__recipe_subsection_v1__:Main%20filling",
-        "Cook the rice.",
-        "__recipe_subsection_v1__:Crispy%20topping",
-        "Sprinkle breadcrumbs on top.",
-    ]);
-    await expect(page.locator(".recipe-card .recipe-subsection-heading")).toHaveText([
-        "Main filling",
-        "Crispy topping",
-        "Main filling",
-        "Crispy topping",
-    ]);
-    await expect(page.getByText("1 cup breadcrumbs")).toBeVisible();
+    expect(savedRecipe.jsb_ingredients.ops.some((op) => op.attributes?.bold)).toBe(true);
+    expect(savedRecipe.jsb_ingredients.ops.some((op) => op.attributes?.list === "bullet")).toBe(true);
+    expect(savedRecipe.jsb_directions.ops.some((op) => op.attributes?.list === "ordered")).toBe(true);
+    await expect(page.locator(".recipe-section").nth(0).locator(".ql-editor li")).toHaveCount(2);
+    await expect(page.locator(".recipe-section").nth(1).locator(".ql-editor li")).toHaveCount(2);
+    await expect(page.getByText("1 cup broth")).toBeVisible();
     await expect(page.getByText("Sprinkle breadcrumbs on top.")).toBeVisible();
 
     await page.getByRole("button", { name: "Edit Layered casserole" }).click();
-    await expect(ingredients.locator(".recipe-subsection-entry")).toHaveCount(2);
-    await expect(ingredients.locator(".recipe-subsection-title").nth(1)).toHaveValue("Crispy topping");
-    await expect(ingredients.locator(".recipe-subsection-items").nth(1)).toHaveValue("1 cup breadcrumbs");
-    await expect(directions.locator(".recipe-subsection-title").nth(1)).toHaveValue("Crispy topping");
-    await expect(directions.locator(".recipe-subsection-items").nth(1)).toHaveValue("Sprinkle breadcrumbs on top.");
+    await expect(page.locator("#recipe-ingredients-editor .ql-editor")).toContainText("2 cups rice");
+    await expect(page.locator("#recipe-directions-editor .ql-editor")).toContainText("Cook the rice.");
 });
 
 test("editing a recipe opens its populated form and cancel discards changes", async ({ page }) => {
@@ -320,12 +317,18 @@ test("editing a recipe opens its populated form and cancel discards changes", as
     });
     await signInThroughSharedModal(page, "/recipes.html", "recipe-editor@example.com");
     const editButton = page.getByRole("button", { name: "Edit Family Pancakes" });
+    const directions = page.locator(".recipe-section").nth(1).locator(".ql-editor");
 
     await expect(editButton).toBeVisible();
+    await expect(directions.getByRole("heading", { name: "Notes:" })).toHaveCount(0);
+    await expect(page.locator(".recipe-section").nth(0).locator(".ql-editor")).toContainText("1 cup flour");
+    await expect(page.locator(".recipe-section").nth(1).locator(".ql-editor")).toContainText("Mix and cook.");
     await editButton.click();
     await expect(page.locator("#recipe-editor")).toBeVisible();
     await expect(page.getByLabel("Recipe name")).toHaveValue("Family Pancakes");
     await expect(page.getByLabel("Servings")).toHaveValue("6-8 servings");
+    await expect(page.locator("#recipe-ingredients-editor .ql-editor")).toContainText("1 cup flour");
+    await expect(page.locator("#recipe-directions-editor .ql-editor")).toContainText("Mix and cook.");
     await page.getByLabel("Recipe name").fill("Unsaved recipe change");
     await page.getByLabel("Servings").fill("7-9 servings");
     await page.getByRole("button", { name: "Cancel" }).click();

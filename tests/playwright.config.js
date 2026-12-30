@@ -8,7 +8,7 @@ export default defineConfig({
     reporter: "list",
     use: {
         browserName: "chromium",
-        headless: true,
+        headless: process.env.RUN_SIGNED_IN_EDITING !== "1",
         baseURL: "http://127.0.0.1:4173",
     },
     webServer: {

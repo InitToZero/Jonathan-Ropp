@@ -10,13 +10,16 @@ npx playwright install chromium
 npm test
 ```
 
+The recipe page loads a pinned Quill version from its CDN. Browser tests serve the same pinned Quill package locally so they do not depend on external network access.
+
 ## Manually try signed-in editing
 
-This opt-in test opens the adventure log as a mocked admin, with a sample adventure and recipe. The mock grants adventure-admin access; changes persist across page navigation in the test tab but are not sent to Supabase. You can try editing the adventure, then use the site footer to open the recipes page and try recipe editing. Run it from the `tests` directory in PowerShell:
+This opt-in test opens the About page as a mocked admin, with a sample adventure and recipe. The mock grants adventure-admin access; changes persist across page navigation in the test tab but are not sent to Supabase. You can navigate to the adventure log or recipes page to try editing. Run it from the `tests` directory in PowerShell:
 
 ```powershell
+cd c:\jonathan-ropp\tests
 $env:RUN_SIGNED_IN_EDITING = "1"
-npx playwright test signed-in-editing.spec.js --debug
+npx playwright test signed-in-editing.spec.js
 ```
 
-The browser and Playwright Inspector pause on the sample adventure page so you can use the author tools. Resume the test in the Inspector when finished; the browser closes when the test ends. Without the environment variable, the same test runs as a quick check that the mocked admin can open both editors but does not pause.
+The browser opens visibly on the About page as a mocked admin with sample adventure and recipe data. You can navigate to the adventure log or recipes and try the editors; changes are kept in the test tab and are not sent to Supabase. Close the browser when finished. There is no Playwright Inspector pause or Resume step. Without the environment variable, the test runs headlessly and exits after opening the About page.
