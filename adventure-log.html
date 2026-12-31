@@ -6,6 +6,8 @@
     <title>Adventure Log | Jonathan Ropp</title>
     <link rel="stylesheet" href="CSS/global-style.css">
     <link rel="stylesheet" href="CSS/adventure-log-style.css">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/quill@2.0.2/dist/quill.snow.css">
+    <script src="https://cdn.jsdelivr.net/npm/quill@2.0.2/dist/quill.js"></script>
     <script type="module" src="JavaScript/headers.js"></script>
     <script type="module" src="JavaScript/adventure-log.js"></script>
 </head>
@@ -76,10 +78,10 @@
                         Short introduction
                         <textarea id="adventure-summary" name="summary" rows="3" maxlength="500" required></textarea>
                     </label>
-                    <label class="adventure-form-wide">
-                        Story
-                        <textarea id="adventure-content" name="content" rows="12" maxlength="50000" required></textarea>
-                    </label>
+                    <div class="adventure-form-wide adventure-rich-field" id="adventure-story-field">
+                        <span class="adventure-rich-label">Story <span class="adventure-form-hint">Up to 50,000 characters.</span></span>
+                        <div id="adventure-content"></div>
+                    </div>
                     <label class="adventure-form-wide">
                         Cover photo <span class="adventure-form-hint">Optional; JPG, PNG, or WebP up to 5 MB</span>
                         <input id="adventure-photo" name="photo" type="file" accept="image/jpeg,image/png,image/webp">

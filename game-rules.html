@@ -6,6 +6,8 @@
     <title>Game Rules | Jonathan Ropp</title>
     <link rel="stylesheet" href="CSS/global-style.css">
     <link rel="stylesheet" href="CSS/game-rules-style.css">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/quill@2.0.2/dist/quill.snow.css">
+    <script src="https://cdn.jsdelivr.net/npm/quill@2.0.2/dist/quill.js"></script>
     <script type="module" src="JavaScript/headers.js"></script>
     <script type="module" src="JavaScript/game-rules.js"></script>
 </head>
@@ -39,11 +41,11 @@
             <dl class="game-detail-meta" id="game-detail-meta"></dl>
             <section class="game-detail-section" aria-labelledby="game-materials-title">
                 <h3 id="game-materials-title">Materials</h3>
-                <ul id="game-detail-materials"></ul>
+                <div id="game-detail-materials" class="game-rich-content"></div>
             </section>
             <section class="game-detail-section" aria-labelledby="game-rules-list-title">
                 <h3 id="game-rules-list-title">Rules</h3>
-                <ol id="game-detail-rules"></ol>
+                <div id="game-detail-rules" class="game-rich-content"></div>
             </section>
             <div class="game-detail-actions">
                 <button id="edit-game-button" type="button" hidden>Edit game</button>
@@ -75,14 +77,14 @@
                         Short description <span class="game-form-hint">Optional</span>
                         <textarea id="game-description" name="description" rows="3"></textarea>
                     </label>
-                    <label>
-                        Materials <span class="game-form-hint">Optional; one item per line</span>
-                        <textarea id="game-materials" name="materials" rows="4"></textarea>
-                    </label>
-                    <label>
-                        Rules <span class="game-form-hint">One step per line</span>
-                        <textarea id="game-rules" name="rules" rows="8" required></textarea>
-                    </label>
+                    <div class="game-rich-field" id="game-materials-field">
+                        <span class="game-rich-label">Materials <span class="game-form-hint">Optional</span></span>
+                        <div id="game-materials"></div>
+                    </div>
+                    <div class="game-rich-field" id="game-rules-field">
+                        <span class="game-rich-label">Rules </span></span>
+                        <div id="game-rules"></div>
+                    </div>
                 </div>
                 <div class="game-form-actions">
                     <button type="submit">Save game</button>

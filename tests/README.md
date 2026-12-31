@@ -10,7 +10,7 @@ npx playwright install chromium
 npm test
 ```
 
-The recipe page loads a pinned Quill version from its CDN. Browser tests serve the same pinned Quill package locally so they do not depend on external network access.
+The recipe, game-rules, and adventure-log pages load a pinned Quill version from its CDN. Browser tests serve the same pinned Quill package locally so they do not depend on external network access.
 
 ## Manually try signed-in editing
 

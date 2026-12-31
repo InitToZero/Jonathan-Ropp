@@ -155,7 +155,41 @@
     color: var(--muted-color);
     line-height: 1.75;
     overflow-wrap: anywhere;
-    white-space: pre-wrap;
+}
+
+.adventure-story-content.ql-container.ql-snow {
+    border: 0;
+}
+
+.adventure-story-content .ql-editor {
+    min-height: 0;
+    padding: 0;
+    overflow: visible;
+    color: var(--muted-color);
+    line-height: 1.75;
+    white-space: normal;
+}
+
+.adventure-story-content .ql-editor p {
+    margin: 0 0 1em;
+}
+
+.adventure-story-content .ql-editor p:last-child,
+.adventure-story-content .ql-editor ol:last-child,
+.adventure-story-content .ql-editor ul:last-child {
+    margin-bottom: 0;
+}
+
+.adventure-story-content .ql-editor ul,
+.adventure-story-content .ql-editor ol {
+    margin: 0 0 1em;
+    padding-left: 1.5em;
+    line-height: 1.75;
+}
+
+.adventure-story-content .rich-text-empty {
+    color: var(--subtle-color);
+    font-style: italic;
 }
 
 .adventure-draft-label {
@@ -271,6 +305,47 @@
 .adventure-form-grid label {
     min-width: 0;
     align-content: start;
+}
+
+.adventure-rich-field {
+    display: grid;
+    min-width: 0;
+    align-content: start;
+    gap: 8px;
+}
+
+.adventure-rich-label {
+    color: var(--heading-color);
+    font-weight: 700;
+}
+
+.adventure-rich-field .ql-toolbar.ql-snow {
+    padding: 6px;
+    background: var(--soft-background);
+    border: 1px solid var(--input-border);
+    border-radius: 6px 6px 0 0;
+}
+
+.adventure-rich-field .ql-container.ql-snow {
+    min-width: 0;
+    background: var(--surface-background);
+    border: 1px solid var(--input-border);
+    border-top: 0;
+    border-radius: 0 0 6px 6px;
+    font: inherit;
+}
+
+.adventure-rich-field .ql-editor {
+    min-height: 16rem;
+    max-height: 32rem;
+    padding: 10px 12px;
+    overflow-y: auto;
+    color: var(--text-color);
+    line-height: 1.6;
+}
+
+.adventure-rich-field .ql-editor p {
+    margin: 0 0 8px;
 }
 
 .adventure-form-wide {

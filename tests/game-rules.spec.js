@@ -1,4 +1,5 @@
 import { expect, test } from "@playwright/test";
+import { routeQuillAssets } from "./quill-assets.js";
 
 const games = [
     { uid_primary_key: "1", txt_title: "Crazy Eights", txt_number_of_players: "2-7", txt_estimated_game_time: "15 minutes", txt_description: "Match a card by suit or rank.", jsb_materials: ["A standard deck of cards"], jsb_rules: ["Deal five cards to each player.", "Play a card matching the top card's suit or rank.", "An eight can be played at any time and changes the active suit."], bool_active: true },
@@ -15,11 +16,13 @@ const games = [
 ];
 
 async function connectGameFixture(page, { signedIn = false } = {}) {
+    await routeQuillAssets(page);
     await page.route("https://esm.sh/@supabase/supabase-js@2", (route) => {
         return route.fulfill({
             contentType: "application/javascript",
             body: `
                 const games = ${JSON.stringify(games)};
+                window.__gameRulesTestGames = games;
                 const session = ${signedIn}
                     ? { user: { id: "test-user" } }
                     : null;
@@ -109,6 +112,12 @@ test("game cards fill a three-column library and open the complete rules", async
     await expect(details.locator("h2")).toHaveText("Crazy Eights");
     await expect(details.locator("#game-detail-materials")).toContainText("A standard deck of cards");
     await expect(details.locator("#game-detail-rules")).toContainText("An eight can be played at any time");
+    await expect(details.locator("#game-detail-rules .ql-editor")).toHaveCSS("padding", "0px");
+    const rulesLineHeight = await details.locator("#game-detail-rules .ql-editor").evaluate((element) => {
+        const style = getComputedStyle(element);
+        return parseFloat(style.lineHeight) / parseFloat(style.fontSize);
+    });
+    expect(rulesLineHeight).toBeCloseTo(1.55, 2);
 });
 
 test("open dialogs can be dragged and resized", async ({ page }) => {
@@ -277,28 +286,80 @@ test("the game library uses the active theme colors", async ({ page }) => {
 });
 
 test("signed-in users can add a game and open its saved rules", async ({ page }) => {
+    await page.setViewportSize({ width: 1280, height: 900 });
     await connectGameFixture(page, { signedIn: true });
     await page.goto("/game-rules.html");
 
-    await page.getByRole("button", { name: "Add a game" }).click();
+    await page.locator(".game-card").first().click();
+    await page.getByRole("button", { name: "Edit game" }).click();
     const editor = page.locator("#game-editor-dialog");
+    await expect(editor.locator("#game-materials .ql-editor")).toContainText("A standard deck of cards");
+    await expect(editor.locator("#game-rules .ql-editor")).toContainText("Deal five cards to each player.");
+    await editor.getByRole("button", { name: "Cancel" }).click();
+
+    await page.getByRole("button", { name: "Add a game" }).click();
     await editor.getByLabel("Game title").fill("Three-card brag");
     await editor.getByLabel("Number of players").fill("3-8");
     await editor.getByLabel("Estimated game time").fill("20 minutes");
-    await editor.getByLabel(/Materials/).fill("A standard deck of cards");
-    await editor.getByLabel(/Rules/).fill("Deal three cards to each player.\nCompare hands to determine the winner.");
+    const materials = editor.locator("#game-materials .ql-editor");
+    await materials.fill("A standard deck of cards");
+    await materials.press("Control+A");
+    await editor.locator("#game-materials-field .ql-bold").click();
+    await editor.getByRole("button", { name: "Save game" }).click();
+
+    const rules = editor.locator("#game-rules .ql-editor");
+    await rules.fill("Deal three cards to each player.\nCompare hands to determine the winner.");
+    await rules.press("Control+A");
+    await editor.locator('#game-rules-field .ql-list[value="ordered"]').click();
+
+    await expectRichFieldToFit(page, "#game-rules-field");
+    await page.setViewportSize({ width: 390, height: 844 });
+    await expectRichFieldToFit(page, "#game-rules-field");
+    await page.setViewportSize({ width: 1280, height: 900 });
+
     await editor.getByRole("button", { name: "Save game" }).click();
 
     await expect(page.locator("#game-detail-dialog")).toBeVisible();
     await expect(page.locator("#game-detail-title")).toHaveText("Three-card brag");
     await expect(page.locator("#game-detail-materials")).toContainText("A standard deck of cards");
     await expect(page.locator("#game-detail-rules")).toContainText("Compare hands to determine the winner.");
+    await expect(page.locator("#game-detail-materials strong")).toHaveText("A standard deck of cards");
+    await expect(page.locator("#game-detail-rules ol li")).toHaveCount(2);
+    const savedGame = await page.evaluate(() =>
+        window.__gameRulesTestGames.find((game) => game.uid_primary_key === "new-game")
+    );
+    expect(savedGame.jsb_materials.ops.some((operation) => operation.attributes?.bold)).toBe(true);
+    expect(savedGame.jsb_rules.ops.some((operation) => operation.attributes?.list === "ordered")).toBe(true);
 
     await page.getByRole("button", { name: "Edit game" }).click();
     await editor.getByLabel("Game title").fill("Three-card brag (updated)");
-    await editor.getByLabel(/Rules/).fill("Deal three cards to each player.\nThe best hand wins.");
+    await editor.locator("#game-rules .ql-editor").fill("Deal three cards to each player.\nThe best hand wins.");
     await editor.getByRole("button", { name: "Save game" }).click();
 
     await expect(page.locator("#game-detail-title")).toHaveText("Three-card brag (updated)");
     await expect(page.locator("#game-detail-rules")).toContainText("The best hand wins.");
 });
+
+async function expectRichFieldToFit(page, selector) {
+    const dimensions = await page.locator(selector).evaluate((field) => {
+        const fieldBounds = field.getBoundingClientRect();
+        const toolbarBounds = field.querySelector(".ql-toolbar").getBoundingClientRect();
+        const editorBounds = field.querySelector(".ql-container").getBoundingClientRect();
+        return {
+            fieldLeft: fieldBounds.left,
+            fieldRight: fieldBounds.right,
+            toolbarLeft: toolbarBounds.left,
+            toolbarRight: toolbarBounds.right,
+            editorLeft: editorBounds.left,
+            editorRight: editorBounds.right,
+            documentWidth: document.documentElement.scrollWidth,
+            viewportWidth: document.documentElement.clientWidth,
+        };
+    });
+
+    expect(dimensions.toolbarLeft).toBeGreaterThanOrEqual(dimensions.fieldLeft - 1);
+    expect(dimensions.toolbarRight).toBeLessThanOrEqual(dimensions.fieldRight + 1);
+    expect(dimensions.editorLeft).toBeGreaterThanOrEqual(dimensions.fieldLeft - 1);
+    expect(dimensions.editorRight).toBeLessThanOrEqual(dimensions.fieldRight + 1);
+    expect(dimensions.documentWidth).toBeLessThanOrEqual(dimensions.viewportWidth);
+}

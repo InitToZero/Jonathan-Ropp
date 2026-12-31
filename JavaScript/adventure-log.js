@@ -1,11 +1,24 @@
 import { SUPABASE_PUBLISHABLE_KEY, SUPABASE_URL } from "./supabase-config.js";
 import { getSupabaseClient } from "./supabase-client.js";
+import {
+    createReadOnlyRichTextEditor,
+    createRichTextEditor,
+    getRichTextDelta,
+    getRichTextText,
+    hasRichTextContent,
+    hasRichTextEmbeds,
+    setReadOnlyRichText,
+    toRichTextDelta,
+} from "./rich-text.js";
 
 const POST_TABLE = "tbl_adventure_posts";
-const PUBLIC_POST_COLUMNS = "uid_primary_key,txt_title,txt_location,txt_summary,txt_content,dte_start_date,dte_end_date,txt_photo_path,tmz_created_at,tmz_updated_at,bool_active";
+const PUBLIC_POST_COLUMNS = "uid_primary_key,txt_title,txt_location,txt_summary,txt_content,jsb_content,dte_start_date,dte_end_date,txt_photo_path,tmz_created_at,tmz_updated_at,bool_active";
 const AUTHOR_POST_COLUMNS = `${PUBLIC_POST_COLUMNS},uid_updated_by`;
+const LEGACY_PUBLIC_POST_COLUMNS = "uid_primary_key,txt_title,txt_location,txt_summary,txt_content,dte_start_date,dte_end_date,txt_photo_path,tmz_created_at,tmz_updated_at,bool_active";
+const LEGACY_AUTHOR_POST_COLUMNS = `${LEGACY_PUBLIC_POST_COLUMNS},uid_updated_by`;
 const PHOTO_BUCKET = "adventure-photos";
 const MAX_PHOTO_SIZE = 5 * 1024 * 1024;
+const MAX_STORY_LENGTH = 50000;
 const PHOTO_EXTENSIONS = new Map([
     ["image/jpeg", "jpg"],
     ["image/png", "png"],
@@ -42,13 +55,20 @@ if (!hasConfiguration) {
     editPrompt.hidden = true;
     sessionActions.hidden = true;
     postList.replaceChildren(makeMessageItem("The adventure log is not connected yet."));
+} else if (typeof window.Quill !== "function") {
+    statusMessage.textContent = "Could not load the rich-text editor. Reload the page to try again.";
+    editPrompt.hidden = true;
+    sessionActions.hidden = true;
+    postList.replaceChildren(makeMessageItem("The adventure log could not be loaded."));
 } else {
     const supabase = getSupabaseClient();
+    const storyEditor = createRichTextEditor(fields.content, "story");
     let posts = [];
     let selectedPostId = null;
     let currentUser = null;
     let isAdventureAuthor = false;
     let isEditorOpen = false;
+    let richContentColumnAvailable = null;
 
     editButton.addEventListener("click", toggleEditor);
     postForm.addEventListener("submit", savePost);
@@ -117,19 +137,32 @@ if (!hasConfiguration) {
 
     async function loadPosts() {
         postList.replaceChildren(makeMessageItem("Loading adventures..."));
-        const { data, error } = await supabase
-            .from(POST_TABLE)
-            .select(isAdventureAuthor ? AUTHOR_POST_COLUMNS : PUBLIC_POST_COLUMNS)
-            .order("dte_start_date", { ascending: false, nullsFirst: false })
-            .order("tmz_updated_at", { ascending: false });
+        const columns = richContentColumnAvailable === false
+            ? (isAdventureAuthor ? LEGACY_AUTHOR_POST_COLUMNS : LEGACY_PUBLIC_POST_COLUMNS)
+            : (isAdventureAuthor ? AUTHOR_POST_COLUMNS : PUBLIC_POST_COLUMNS);
+        let result = await selectPosts(columns);
 
-        if (error) {
-            postList.replaceChildren(makeMessageItem("Adventures could not be loaded."));
-            postStory.replaceChildren(makeParagraph(`Unable to connect to adventure database.`, "adventure-empty"));
-            return;
+        if (richContentColumnAvailable !== false) {
+            if (result.error && isMissingRichContentColumn(result.error)) {
+                richContentColumnAvailable = false;
+                result = await selectPosts(isAdventureAuthor ? LEGACY_AUTHOR_POST_COLUMNS : LEGACY_PUBLIC_POST_COLUMNS);
+            } else if (!result.error) {
+                richContentColumnAvailable = true;
+            }
         }
 
-        posts = data;
+        if (result.error) {
+            const message = `Could not load adventures: ${result.error.message}`;
+            statusMessage.textContent = message;
+            postList.replaceChildren(makeMessageItem(message));
+            postStory.replaceChildren(makeParagraph(message, "adventure-empty"));
+            return;
+        }
+        if (richContentColumnAvailable === false) {
+            statusMessage.textContent = "Stories are loading from the legacy text column. Apply the adventure database migration to enable rich-text editing.";
+        }
+
+        posts = result.data;
         if (posts.length === 0) {
             selectedPostId = null;
             postList.replaceChildren(makeMessageItem("No published adventures yet."));
@@ -143,6 +176,14 @@ if (!hasConfiguration) {
 
         renderPostList();
         renderSelectedPost();
+    }
+
+    function selectPosts(columns) {
+        return supabase
+            .from(POST_TABLE)
+            .select(columns)
+            .order("dte_start_date", { ascending: false, nullsFirst: false })
+            .order("tmz_updated_at", { ascending: false });
     }
 
     function renderPostList() {
@@ -200,7 +241,8 @@ if (!hasConfiguration) {
 
         const story = document.createElement("div");
         story.className = "adventure-story-content";
-        story.textContent = post.txt_content;
+        const storyViewer = createReadOnlyRichTextEditor(story, "Adventure story");
+        setReadOnlyRichText(storyViewer, post.jsb_content ?? post.txt_content);
 
         elements.push(heading, metadata);
         if (post.txt_summary) {
@@ -225,7 +267,7 @@ if (!hasConfiguration) {
         fields.startDate.value = post.dte_start_date ?? "";
         fields.endDate.value = post.dte_end_date ?? "";
         fields.summary.value = post.txt_summary;
-        fields.content.value = post.txt_content;
+        storyEditor.setContents(toRichTextDelta(post.jsb_content ?? post.txt_content));
         fields.photo.value = "";
         fields.published.checked = post.bool_active;
         document.querySelector("#adventure-editor-title").textContent = "Edit story";
@@ -236,6 +278,28 @@ if (!hasConfiguration) {
         event.preventDefault();
         if (!isAdventureAuthor || !currentUser) {
             formStatus.textContent = "Sign in with the authorized author account before saving.";
+            return;
+        }
+        if (richContentColumnAvailable === false) {
+            formStatus.textContent = "Rich-text storage is unavailable. Apply the adventure database migration before saving stories.";
+            return;
+        }
+
+        const storyDelta = getRichTextDelta(storyEditor);
+        const storyText = getRichTextText(storyEditor);
+        if (hasRichTextEmbeds(storyDelta)) {
+            formStatus.textContent = "Remove embedded images or other media before saving.";
+            storyEditor.focus();
+            return;
+        }
+        if (!hasRichTextContent(storyDelta)) {
+            formStatus.textContent = "Add story content before saving.";
+            storyEditor.focus();
+            return;
+        }
+        if (storyText.length > MAX_STORY_LENGTH) {
+            formStatus.textContent = `Keep the story to ${MAX_STORY_LENGTH.toLocaleString()} characters or fewer.`;
+            storyEditor.focus();
             return;
         }
 
@@ -254,7 +318,8 @@ if (!hasConfiguration) {
                 txt_title: fields.title.value.trim(),
                 txt_location: fields.location.value.trim(),
                 txt_summary: fields.summary.value.trim(),
-                txt_content: fields.content.value.trim(),
+                txt_content: storyText,
+                jsb_content: storyDelta,
                 dte_start_date: fields.startDate.value || null,
                 dte_end_date: fields.endDate.value || null,
                 txt_photo_path: photoPath,
@@ -275,6 +340,7 @@ if (!hasConfiguration) {
             selectedPostId = data.uid_primary_key;
             postForm.reset();
             fields.id.value = "";
+            storyEditor.setContents(toRichTextDelta(null));
             document.querySelector("#adventure-editor-title").textContent = "Add a story";
             formStatus.textContent = "Story saved.";
             await loadPosts();
@@ -306,6 +372,7 @@ if (!hasConfiguration) {
     function startNewPost() {
         postForm.reset();
         fields.id.value = "";
+        storyEditor.setContents(toRichTextDelta(null));
         fields.published.checked = true;
         document.querySelector("#adventure-editor-title").textContent = "Add a story";
         formStatus.textContent = "";
@@ -325,6 +392,10 @@ if (!hasConfiguration) {
             editor.scrollIntoView({ behavior: "smooth", block: "start" });
         }
     }
+}
+
+function isMissingRichContentColumn(error) {
+    return error.code === "42703" && error.message?.includes("jsb_content");
 }
 
 function formatDate(value) {

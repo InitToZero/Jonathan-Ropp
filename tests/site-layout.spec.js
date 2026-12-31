@@ -1,4 +1,9 @@
 import { expect, test } from "@playwright/test";
+import { routeQuillAssets } from "./quill-assets.js";
+
+test.beforeEach(async ({ page }) => {
+    await routeQuillAssets(page);
+});
 
 async function expectStyleToUseThemeToken(page, selector, property, token) {
     const expectedValue = await page.locator("body").evaluate((body, { property, token }) => {

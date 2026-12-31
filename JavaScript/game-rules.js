@@ -1,5 +1,14 @@
 import { SUPABASE_PUBLISHABLE_KEY, SUPABASE_URL } from "./supabase-config.js";
 import { getSupabaseClient } from "./supabase-client.js";
+import {
+    createReadOnlyRichTextEditor,
+    createRichTextEditor,
+    getRichTextDelta,
+    hasRichTextContent,
+    hasRichTextEmbeds,
+    setReadOnlyRichText,
+    toRichTextDelta,
+} from "./rich-text.js";
 
 const GAME_TABLE = "tbl_game_rules";
 const GAME_COLUMNS = "uid_primary_key,txt_title,txt_number_of_players,txt_estimated_game_time,txt_description,jsb_materials,jsb_rules,uid_created_by,tmz_created_at,tmz_updated_at,bool_active";
@@ -28,8 +37,21 @@ const hasConfiguration = SUPABASE_URL.startsWith("https://")
 if (!hasConfiguration) {
     statusMessage.textContent = "Add your Supabase project URL and publishable key in JavaScript/supabase-config.js to connect game rules.";
     gameGrid.replaceChildren(makeMessage("The game library is not connected yet."));
+} else if (typeof window.Quill !== "function") {
+    statusMessage.textContent = "Could not load the rich-text editor. Reload the page to try again.";
+    gameGrid.replaceChildren(makeMessage("The game library could not be loaded."));
 } else {
     const supabase = getSupabaseClient();
+    const materialsEditor = createRichTextEditor(fields.materials, "materials");
+    const rulesEditor = createRichTextEditor(fields.rules, "rules");
+    const detailMaterialsEditor = createReadOnlyRichTextEditor(
+        document.querySelector("#game-detail-materials"),
+        "Game materials",
+    );
+    const detailRulesEditor = createReadOnlyRichTextEditor(
+        document.querySelector("#game-detail-rules"),
+        "Game rules",
+    );
     let games = [];
     let selectedGameId = null;
     let currentUser = null;
@@ -146,8 +168,8 @@ if (!hasConfiguration) {
             makeMetaField("Players", game.txt_number_of_players),
             makeMetaField("Estimated time", game.txt_estimated_game_time),
         );
-        renderList(document.querySelector("#game-detail-materials"), game.jsb_materials, "No special materials listed.");
-        renderList(document.querySelector("#game-detail-rules"), game.jsb_rules, "No rules have been added yet.");
+        setReadOnlyRichText(detailMaterialsEditor, game.jsb_materials, "bullet", "No special materials listed.");
+        setReadOnlyRichText(detailRulesEditor, game.jsb_rules, "ordered", "No rules have been added yet.");
         editGameButton.hidden = !currentUser;
         if (!detailDialog.open) {
             detailDialog.showModal();
@@ -161,10 +183,15 @@ if (!hasConfiguration) {
             return;
         }
 
-        const rules = splitLines(fields.rules.value);
-        if (rules.length === 0) {
+        const materials = getRichTextDelta(materialsEditor);
+        const rules = getRichTextDelta(rulesEditor);
+        if (hasRichTextEmbeds(materials) || hasRichTextEmbeds(rules)) {
+            formStatus.textContent = "Remove embedded images or other media before saving.";
+            return;
+        }
+        if (!hasRichTextContent(rules)) {
             formStatus.textContent = "Add at least one rule before saving.";
-            fields.rules.focus();
+            rulesEditor.focus();
             return;
         }
 
@@ -174,7 +201,7 @@ if (!hasConfiguration) {
             txt_number_of_players: fields.players.value.trim(),
             txt_estimated_game_time: fields.time.value.trim(),
             txt_description: fields.description.value.trim(),
-            jsb_materials: splitLines(fields.materials.value),
+            jsb_materials: materials,
             jsb_rules: rules,
         };
         const gameId = fields.id.value;
@@ -209,6 +236,8 @@ if (!hasConfiguration) {
     function startNewGame() {
         gameForm.reset();
         fields.id.value = "";
+        materialsEditor.setContents(toRichTextDelta(null));
+        rulesEditor.setContents(toRichTextDelta(null));
         formStatus.textContent = "";
         document.querySelector("#game-editor-title").textContent = "Add a game";
         editorDialog.showModal();
@@ -227,8 +256,8 @@ if (!hasConfiguration) {
         fields.players.value = game.txt_number_of_players;
         fields.time.value = game.txt_estimated_game_time;
         fields.description.value = game.txt_description ?? "";
-        fields.materials.value = joinLines(game.jsb_materials);
-        fields.rules.value = joinLines(game.jsb_rules);
+        materialsEditor.setContents(toRichTextDelta(game.jsb_materials, "bullet"));
+        rulesEditor.setContents(toRichTextDelta(game.jsb_rules, "ordered"));
         formStatus.textContent = "";
         document.querySelector("#game-editor-title").textContent = "Edit game";
         detailDialog.close();
@@ -239,6 +268,8 @@ if (!hasConfiguration) {
     function resetGameForm() {
         gameForm.reset();
         fields.id.value = "";
+        materialsEditor.setContents(toRichTextDelta(null));
+        rulesEditor.setContents(toRichTextDelta(null));
         formStatus.textContent = "";
     }
 }
@@ -272,30 +303,8 @@ function makeCardMetaField(label, value) {
     return item;
 }
 
-function renderList(container, values, emptyText) {
-    container.replaceChildren();
-    const items = Array.isArray(values) ? values : [];
-    const listItems = items.length > 0 ? items : [emptyText];
-    listItems.forEach((value) => {
-        const item = document.createElement("li");
-        item.textContent = value;
-        if (items.length === 0) {
-            item.className = "game-empty-detail";
-        }
-        container.append(item);
-    });
-}
-
 function setOptionalText(selector, value) {
     const element = document.querySelector(selector);
     element.textContent = value ?? "";
     element.hidden = !value;
-}
-
-function splitLines(value) {
-    return value.split(/\r?\n/).map((line) => line.trim()).filter(Boolean);
-}
-
-function joinLines(value) {
-    return Array.isArray(value) ? value.join("\n") : "";
 }
